@@ -1,0 +1,2594 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ebury — Sales Performance</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ebury-blue:#6aaec8; --ebury-blue-d:#4a8fab; --ebury-blue-l:#eaf4f9;
+  --teal:#00A99D; --teal-d:#007f75; --teal-l:#e0f5f3;
+  --amber:#D97706; --amber-l:#FFFBEB;
+  --red:#DC2626; --red-l:#FEF2F2;
+  --green:#059669; --green-l:#ECFDF5;
+  --purple:#7C3AED; --purple-l:#F5F3FF;
+  --bg:#F4F6F8; --card:#FFFFFF; --border:#E2E5EA;
+  --text:#1A1D23; --muted:#6B7280; --hint:#9CA3AF;
+  --font:'DM Sans',sans-serif; --mono:'DM Mono',monospace;
+  --r:10px; --r-lg:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px;min-height:100vh;}
+
+/* ── LOGIN ── */
+#loginOverlay{position:fixed;inset:0;background:rgba(10,20,40,0.75);display:flex;align-items:center;justify-content:center;z-index:2000;backdrop-filter:blur(6px);}
+#loginOverlay.hidden{display:none;}
+.login-card{background:var(--card);border-radius:20px;padding:2.5rem;width:360px;box-shadow:0 24px 80px rgba(0,0,0,0.18);}
+.login-logo{display:flex;align-items:center;justify-content:center;margin-bottom:1.5rem;}
+.login-logo svg{width:110px;}
+.login-card h2{font-size:18px;font-weight:600;margin-bottom:4px;text-align:center;}
+.login-card p{font-size:12px;color:var(--muted);margin-bottom:1.5rem;text-align:center;line-height:1.5;}
+.login-input{width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--r);font-family:var(--font);font-size:13px;background:var(--bg);color:var(--text);margin-bottom:10px;transition:border-color 0.15s;}
+.login-input:focus{outline:none;border-color:var(--ebury-blue);}
+.login-err{font-size:11px;color:var(--red);margin-bottom:8px;min-height:16px;text-align:center;}
+.btn-login{width:100%;padding:10px;background:var(--ebury-blue);color:#fff;border:none;border-radius:var(--r);font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;transition:background 0.15s;}
+.btn-login:hover{background:var(--ebury-blue-d);}
+.btn-ghost-full{width:100%;margin-top:8px;padding:10px;border:1.5px solid var(--border);border-radius:var(--r);background:transparent;font-family:var(--font);font-size:13px;cursor:pointer;color:var(--muted);transition:background 0.15s;}
+.btn-ghost-full:hover{background:var(--bg);}
+
+/* ── LAYOUT ── */
+#app{display:none;min-height:100vh;}
+#app.visible{display:block;}
+.sidebar{width:230px;background:var(--card);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:100;overflow-y:auto;}
+.main{margin-left:230px;padding:2rem;min-height:100vh;}
+.logo-area{padding:1.4rem 1.2rem 1rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.logo-area svg{width:80px;flex-shrink:0;}
+.logo-meta{line-height:1.3;}
+.logo-sub{font-size:10px;color:var(--muted);}
+.nav{padding:0.8rem;flex:1;}
+.nav-sep{font-size:10px;font-weight:600;color:var(--hint);letter-spacing:0.08em;text-transform:uppercase;padding:0 6px;margin:1rem 0 4px;}
+.nav-item{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--muted);transition:all 0.12s;margin-bottom:2px;user-select:none;}
+.nav-item:hover{background:var(--bg);color:var(--text);}
+.nav-item.active{background:var(--ebury-blue-l);color:var(--ebury-blue-d);font-weight:500;}
+.nav-icon{width:16px;text-align:center;font-size:13px;flex-shrink:0;}
+.mgr-tag{font-size:9px;background:var(--amber-l);color:var(--amber);padding:1px 5px;border-radius:3px;margin-left:auto;font-weight:600;}
+.sidebar-footer{padding:1rem;border-top:1px solid var(--border);}
+.mode-pill{font-size:10px;padding:3px 10px;border-radius:20px;font-weight:600;display:inline-block;margin-bottom:8px;}
+.pill-mgr{background:var(--amber-l);color:var(--amber);}
+.pill-sales{background:var(--ebury-blue-l);color:var(--ebury-blue-d);}
+.period-sw{display:flex;gap:3px;background:var(--bg);border-radius:8px;padding:3px;margin-bottom:8px;}
+.psw-btn{flex:1;padding:5px 4px;font-size:10px;border:none;border-radius:6px;cursor:pointer;background:transparent;color:var(--muted);font-family:var(--font);}
+.psw-btn.active{background:var(--card);color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,0.08);}
+.rep-sel{width:100%;padding:6px 8px;font-size:12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-family:var(--font);cursor:pointer;}
+
+/* ── SECTIONS ── */
+.section{display:none;}
+.section.active{display:block;}
+
+/* ── PAGE HEADER ── */
+.ph{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:12px;}
+.ph-title{font-size:20px;font-weight:700;}
+.ph-sub{font-size:12px;color:var(--muted);margin-top:3px;}
+.q-row{display:flex;gap:6px;flex-wrap:wrap;}
+.q-btn{padding:5px 14px;font-size:12px;border:1px solid var(--border);border-radius:20px;cursor:pointer;background:transparent;color:var(--muted);font-family:var(--font);transition:all 0.12s;}
+.q-btn.active{background:var(--ebury-blue);color:#fff;border-color:var(--ebury-blue);font-weight:500;}
+
+/* ── CARDS ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);padding:1.25rem;margin-bottom:1.25rem;}
+.card-title{font-size:10px;font-weight:600;color:var(--hint);letter-spacing:0.07em;text-transform:uppercase;margin-bottom:14px;}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:1.25rem;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:1.25rem;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:1.25rem;}
+@media(max-width:960px){.grid-4{grid-template-columns:1fr 1fr;}.grid-2,.grid-3{grid-template-columns:1fr;}.sidebar{width:200px;}.main{margin-left:200px;}}
+
+/* ── KPI CARDS ── */
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);padding:1.1rem 1.2rem;}
+.kpi-lbl{font-size:11px;color:var(--muted);margin-bottom:6px;}
+.kpi-val{font-size:22px;font-weight:700;color:var(--text);line-height:1;font-family:var(--mono);}
+.kpi-sub{font-size:11px;color:var(--hint);margin-top:4px;}
+.kpi-badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:10px;margin-top:6px;font-weight:600;}
+.ok{background:var(--green-l);color:var(--green);}
+.warn{background:var(--amber-l);color:var(--amber);}
+.danger{background:var(--red-l);color:var(--red);}
+.prog-wrap{height:4px;background:var(--bg);border-radius:2px;margin-top:8px;}
+.prog{height:4px;border-radius:2px;transition:width 0.4s;}
+
+/* ── LEADERBOARD ── */
+.lb-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);}
+.lb-row:last-child{border-bottom:none;}
+.lb-rank{font-size:12px;font-weight:700;color:var(--hint);width:18px;text-align:center;}
+.lb-rank.gold{color:#D97706;}
+.av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;}
+.av-j{background:#DCFCE7;color:#166534;}
+.av-a{background:#DBEAFE;color:#1E40AF;}
+.av-p{background:#FEF3C7;color:#92400E;}
+.av-m{background:var(--amber-l);color:var(--amber);}
+.lb-info{flex:1;}
+.lb-name{font-size:13px;font-weight:500;}
+.lb-sub{font-size:11px;color:var(--hint);}
+.lb-bar-bg{width:60px;height:4px;background:var(--bg);border-radius:2px;}
+.lb-bar-fg{height:4px;border-radius:2px;}
+.lb-amt{font-size:13px;font-weight:600;font-family:var(--mono);text-align:right;}
+
+/* ── ALERTS ── */
+.al-item{display:flex;gap:10px;padding:9px 11px;border-radius:8px;margin-bottom:8px;align-items:flex-start;}
+.al-dot{width:7px;height:7px;border-radius:50%;margin-top:4px;flex-shrink:0;}
+.al-ok{background:var(--green-l);}.al-ok .al-dot{background:var(--green);}
+.al-warn{background:var(--amber-l);}.al-warn .al-dot{background:var(--amber);}
+.al-danger{background:var(--red-l);}.al-danger .al-dot{background:var(--red);}
+.al-info{background:var(--ebury-blue-l);}.al-info .al-dot{background:var(--ebury-blue);}
+.al-text{font-size:12px;line-height:1.5;color:var(--text);}
+.al-b{font-weight:600;}
+
+/* ── TABLES ── */
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{font-size:10px;font-weight:600;color:var(--hint);text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:0.04em;white-space:nowrap;}
+.tbl td{font-size:12px;padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr:hover td{background:#FAFAFA;}
+.pill{display:inline-block;font-size:10px;padding:2px 8px;border-radius:10px;font-weight:600;white-space:nowrap;}
+.p-prospect{background:#F1F5F9;color:#475569;}
+.p-qualif{background:#EEF2FF;color:#4338CA;}
+.p-prop{background:#FEF3C7;color:#92400E;}
+.p-nego{background:#FFF7ED;color:#C2410C;}
+.p-won{background:var(--green-l);color:var(--green);}
+.p-lost{background:var(--red-l);color:var(--red);}
+.p-client{background:var(--ebury-blue-l);color:var(--ebury-blue-d);}
+.p-prospect-type{background:#F3E8FF;color:#6D28D9;}
+.mono{font-family:var(--mono);}
+
+/* ── FORMS ── */
+.form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:10px;}
+.form-row.cols-2{grid-template-columns:1fr 1fr;}
+.form-row.cols-3{grid-template-columns:1fr 1fr 1fr;}
+.fg{display:flex;flex-direction:column;gap:4px;}
+.fg.full{grid-column:1/-1;}
+.fl{font-size:11px;color:var(--muted);font-weight:500;}
+.fi{padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-family:var(--font);font-size:13px;background:var(--bg);color:var(--text);transition:border-color 0.15s;width:100%;}
+.fi:focus{outline:none;border-color:var(--ebury-blue);}
+select.fi{cursor:pointer;}
+textarea.fi{min-height:65px;resize:vertical;}
+.btn-save{padding:8px 18px;background:var(--ebury-blue);color:#fff;border:none;border-radius:8px;font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;transition:background 0.15s;}
+.btn-save:hover{background:var(--ebury-blue-d);}
+.btn-sm{padding:4px 9px;font-size:11px;border:1px solid var(--border);border-radius:6px;cursor:pointer;background:transparent;color:var(--muted);font-family:var(--font);white-space:nowrap;}
+.btn-sm:hover{background:var(--bg);}
+.btn-sm.del{color:var(--red);border-color:#FCA5A5;}
+.btn-sm.del:hover{background:var(--red-l);}
+.btn-add{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;font-size:12px;border:1.5px dashed var(--ebury-blue);border-radius:8px;cursor:pointer;background:transparent;color:var(--ebury-blue);font-family:var(--font);font-weight:500;margin-top:10px;width:100%;}
+.btn-add:hover{background:var(--ebury-blue-l);}
+
+/* ── TABS ── */
+.tab-bar{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:1.25rem;overflow-x:auto;}
+.tab-btn{padding:9px 16px;font-size:13px;border:none;background:none;cursor:pointer;color:var(--muted);font-family:var(--font);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;transition:color 0.12s;}
+.tab-btn:hover{color:var(--text);}
+.tab-btn.active{color:var(--ebury-blue-d);border-bottom-color:var(--ebury-blue);font-weight:600;}
+
+/* ── MODAL ── */
+#modalOverlay{position:fixed;inset:0;background:rgba(10,20,40,0.55);display:none;align-items:center;justify-content:center;z-index:500;}
+#modalOverlay.open{display:flex;}
+#modalBox{background:var(--card);border-radius:var(--r-lg);padding:1.75rem;width:92%;max-width:620px;max-height:88vh;overflow-y:auto;}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;}
+.modal-ttl{font-size:16px;font-weight:700;}
+.modal-x{background:none;border:none;font-size:20px;cursor:pointer;color:var(--muted);line-height:1;}
+
+/* ── WEEKLY ── */
+.wk-item{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);align-items:flex-start;}
+.wk-item:last-child{border-bottom:none;}
+.wk-dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0;}
+.wk-body{flex:1;}
+.wk-title{font-size:13px;font-weight:500;}
+.wk-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+
+/* ── NOTE CARD ── */
+.note-card{background:#FFFEF5;border:1px solid #FDE68A;border-radius:var(--r);padding:12px 14px;margin-bottom:8px;}
+.note-rep{font-size:11px;font-weight:700;color:var(--amber);margin-bottom:4px;}
+.note-body{font-size:12px;color:var(--text);line-height:1.6;}
+
+/* ── CUSTOM TAB ── */
+.custom-tab-wrap{display:flex;gap:6px;margin-bottom:1rem;flex-wrap:wrap;align-items:center;}
+.custom-tab-add{padding:5px 10px;font-size:11px;border:1.5px dashed var(--ebury-blue);border-radius:20px;cursor:pointer;background:transparent;color:var(--ebury-blue);font-family:var(--font);}
+.custom-tab-add:hover{background:var(--ebury-blue-l);}
+
+/* ── MONTHLY SUBJECTS ── */
+.ms-month-hdr{font-size:12px;font-weight:700;color:var(--ebury-blue-d);padding:8px 0 4px;border-bottom:2px solid var(--ebury-blue-l);margin-bottom:4px;margin-top:12px;}
+
+/* ── CHART ── */
+.chart-wrap{position:relative;width:100%;}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1000;display:flex;align-items:center;justify-content:center;padding:1rem;}
+.modal-box{background:#ffffff;border-radius:12px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,0.22);}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #e5e7eb;}
+.modal-title{font-size:14px;font-weight:600;color:#111827;}
+.modal-close{background:none;border:none;font-size:18px;cursor:pointer;color:#6b7280;padding:2px 8px;}
+.modal-box .fg{margin-bottom:10px;}
+.modal-box .fl{font-size:11px;font-weight:500;color:#374151;margin-bottom:3px;display:block;}
+.modal-box .fi{height:36px;border:1px solid #d1d5db;border-radius:8px;background:#f9fafb;padding:0 10px;font-size:13px;width:100%;font-family:inherit;color:#111827;}
+.modal-box .fi:focus{border-color:#6aaec8;background:#fff;outline:none;}
+.modal-box textarea.fi{height:auto;padding:8px 10px;}
+.modal-box .btn-save{background:#6aaec8;color:#fff;border:none;border-radius:8px;padding:8px 18px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;}
+.modal-box .btn-sm{background:#f3f4f6;color:#374151;border:1px solid #d1d5db;border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer;font-family:inherit;}
+</style>
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div id="loadingOverlay" style="display:none;position:fixed;inset:0;background:rgba(255,255,255,0.85);z-index:9999;align-items:center;justify-content:center;flex-direction:column;gap:12px;">
+  <div style="width:36px;height:36px;border:3px solid var(--ebury-blue-l);border-top-color:var(--ebury-blue);border-radius:50%;animation:spin 0.8s linear infinite;"></div>
+  <div id="loadingMsg" style="font-size:13px;color:var(--muted);">Chargement...</div>
+</div>
+<style>@keyframes spin{to{transform:rotate(360deg);}}</style>
+
+<!-- LOGIN -->
+<div id="loginOverlay">
+  <div class="login-card">
+    <div class="login-logo">
+      <svg viewBox="0 0 200 60" xmlns="http://www.w3.org/2000/svg">
+        <rect width="200" height="60" rx="8" fill="#6aaec8"/>
+        <text x="100" y="42" font-family="'DM Sans',sans-serif" font-size="32" font-weight="400" fill="#1a1d23" text-anchor="middle" letter-spacing="-1">ebury</text>
+      </svg>
+    </div>
+    <h2>Sales Performance</h2>
+    <p>Accédez en tant que manager avec mot de passe, ou directement en vue commercial.</p>
+    <input class="login-input" type="password" id="pwdInput" placeholder="Mot de passe manager" onkeydown="if(event.key==='Enter')tryLogin()">
+    <div class="login-err" id="loginErr"></div>
+    <button class="btn-login" onclick="tryLogin()">Accès Manager</button>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px;">
+      <button class="btn-ghost-full" style="font-size:12px;" onclick="enterAsSales('samuel')">Samuel</button>
+      <button class="btn-ghost-full" style="font-size:12px;" onclick="enterAsSales('christian')">Christian</button>
+      <button class="btn-ghost-full" style="font-size:12px;" onclick="enterAsSales('amine')">Amine</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="modalOverlay">
+  <div id="modalBox">
+    <div class="modal-hdr">
+      <span class="modal-ttl" id="modalTitle">Nouveau deal</span>
+      <button class="modal-x" onclick="closeModal()">&#x2715;</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="sidebar">
+    <div class="logo-area">
+      <svg viewBox="0 0 120 36" xmlns="http://www.w3.org/2000/svg">
+        <rect width="120" height="36" rx="6" fill="#6aaec8"/>
+        <text x="60" y="26" font-family="'DM Sans',sans-serif" font-size="20" font-weight="400" fill="#1a1d23" text-anchor="middle" letter-spacing="-0.5">ebury</text>
+      </svg>
+      <div class="logo-meta">
+        <div style="font-size:11px;font-weight:600;color:var(--text);">Sales Hub</div>
+        <div class="logo-sub">France · FY 2026-27</div>
+      </div>
+    </div>
+    <div class="nav" id="navMenu"></div>
+    <div class="sidebar-footer">
+      <div class="mode-pill pill-sales" id="modePill">Vue commercial</div>
+      <div style="font-size:10px;color:var(--hint);margin-bottom:6px;" id="repLabel">—</div>
+
+      <select class="rep-sel" id="repSelector" onchange="switchRep(this.value)"><option value="samuel">Samuel</option><option value="christian">Christian</option><option value="amine">Amine</option></select>
+      <div id="switchViewBtn" style="display:none;margin-top:8px;">
+        <button onclick="switchView()" id="viewToggleBtn" style="width:100%;padding:7px 10px;font-size:11px;font-weight:600;border:1.5px solid var(--ebury-blue);border-radius:8px;background:var(--ebury-blue-l);color:var(--ebury-blue-d);cursor:pointer;font-family:var(--font);">
+          &#x21C4; Passer en vue manager
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="main" id="mainContent"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════════════
+// SUPABASE
+// ═══════════════════════════════════════════════════════════════
+const SUPABASE_URL = 'https://rgdpaqzhwgskpdgmbfxd.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_7iFMQsANv2GUMxB6T7FFhw_ITb00Thb';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// Loading overlay helpers
+function showLoading(msg){
+  var el=document.getElementById('loadingOverlay');
+  if(el){el.querySelector('#loadingMsg').textContent=msg||'Chargement...';el.style.display='flex';}
+}
+function hideLoading(){
+  var el=document.getElementById('loadingOverlay');
+  if(el)el.style.display='none';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+const MGR_PWD = 'ebury2025';
+let isManager = false;
+let currentRep = 'samuel';
+let currentPeriod = 'quarter';
+let currentQ = 0;
+let currentMonthRecap = null;
+let currentSection = 'dashboard';
+let trendChart = null;
+
+const QUARTERS = [
+  {label:'Q1',months:'Mai\u2013Juil'},
+  {label:'Q2',months:'A\u00fbt\u2013Oct'},
+  {label:'Q3',months:'Nov\u2013Jan'},
+  {label:'Q4',months:'F\u00e9v\u2013Avr'}
+];
+const MONTHS_LIST = ['Mai 2025','Juin 2025','Juillet 2025','Ao\u00fbt 2025','Septembre 2025','Octobre 2025','Novembre 2025','D\u00e9cembre 2025','Janvier 2026','F\u00e9vrier 2026','Mars 2026','Avril 2026'];
+const CURRENCIES = ['EUR','GBP','USD','CHF','JPY','CAD','AUD','SGD','HKD','NOK','SEK','DKK','PLN','CZK','HUF','RON','TRY','ZAR','AED','CNY'];
+const REPS = [
+  {key:'samuel',name:'Samuel',init:'SA',av:'av-j',color:'#059669'},
+  {key:'christian', name:'Christian', init:'CH',av:'av-a',color:'#2563EB'},
+  {key:'amine',name:'Amine',init:'AM',av:'av-p',color:'#D97706'}
+];
+
+// Performance data[repIdx][quarterIdx]
+let perfData = [
+  [{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0}],
+  [{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0}],
+  [{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0}]
+];
+let perfTargets = [
+  [{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0}],
+  [{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0}],
+  [{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0}]
+];
+let annualTeamTarget = {rev:0,clients:0,pipeline:0,apps:0,meeting:0,opportunity:0,fiscal_year:"2026-27"};
+let teamMonthlyTargets = {}; // {monthKey: targetRev}
+let annualRepTargets = {samuel:0,christian:0,amine:0,manager:0};
+
+// ═══════════════════════════════════════════════════════════════
+// SUPABASE DATA LAYER
+// ═══════════════════════════════════════════════════════════════
+
+// Dummy persist() kept for compatibility — actual saves go to Supabase
+function persist(){}
+
+async function loadPersisted(){
+  showLoading('Synchronisation des données...');
+  try {
+    // Load deals
+    var {data:dbDeals} = await sb.from('deals').select('*');
+    if(dbDeals){
+      deals={samuel:[],christian:[],amine:[]};
+      dbDeals.forEach(function(d){
+        if(!deals[d.rep])deals[d.rep]=[];
+        deals[d.rep].push({
+          _id:d.id, clientType:d.client_type, account:d.account||'',
+          email:d.email||'', rev:d.rev||0, stage:d.stage||'Prospection',
+          proba:d.proba||25, sellCcy:d.sell_ccy||'EUR', buyCcy:d.buy_ccy||'EUR',
+          fxVol:d.fx_vol||0, closing:d.closing||'', followup:d.followup||'',
+          comment:d.comment||'',closingDate:d.closing_date||''
+        });
+      });
+    }
+    // Load mgr deals
+    var {data:dbMgr} = await sb.from('mgr_deals').select('*');
+    if(dbMgr) mgrDeals=dbMgr.map(function(d){return{
+      _id:d.id, account:d.account||'', email:d.email||'', rev:d.rev||0,
+      stage:d.stage||'Prospection', proba:d.proba||25, sellCcy:d.sell_ccy||'EUR',
+      buyCcy:d.buy_ccy||'EUR', fxVol:d.fx_vol||0, closing:d.closing||'',
+      followup:d.followup||'', comment:d.comment||'',closingDate:d.closing_date||''
+    };});
+    // Load perf data
+    var {data:dbPerf} = await sb.from('perf_data').select('*');
+    if(dbPerf){
+      var mgrRows=dbPerf.filter(function(d){return d.rep==='manager';});
+      mgrRows.forEach(function(d){if(d.quarter>=0&&d.quarter<=3)mgrPerfData[d.quarter]={rev:d.rev||0,clients:0,pipeline:d.negotiating||0,apps:0};});
+      perfData=[
+        [{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0}],
+        [{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0}],
+        [{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0},{rev:0,clients:0,pipeline:0,apps:0}]
+      ];
+      dbPerf.forEach(function(d){
+        var ri=REPS.findIndex(function(r){return r.key===d.rep;});
+        if(ri>=0&&d.quarter>=0&&d.quarter<=3) perfData[ri][d.quarter]={rev:d.rev||0,clients:d.clients||0,pipeline:d.negotiating||0,apps:d.apps||0};
+      });
+    }
+    // Load targets
+    var {data:dbTgt} = await sb.from('targets').select('*');
+    if(dbTgt){
+      perfTargets=[
+        [{rev:20000,clients:5,pipeline:50000,apps:12},{rev:22000,clients:6,pipeline:55000,apps:14},{rev:25000,clients:7,pipeline:60000,apps:16},{rev:28000,clients:8,pipeline:65000,apps:18}],
+        [{rev:20000,clients:5,pipeline:50000,apps:12},{rev:22000,clients:6,pipeline:55000,apps:14},{rev:25000,clients:7,pipeline:60000,apps:16},{rev:28000,clients:8,pipeline:65000,apps:18}],
+        [{rev:20000,clients:5,pipeline:50000,apps:12},{rev:22000,clients:6,pipeline:55000,apps:14},{rev:25000,clients:7,pipeline:60000,apps:16},{rev:28000,clients:8,pipeline:65000,apps:18}]
+      ];
+      dbTgt.forEach(function(d){
+        var ri=REPS.findIndex(function(r){return r.key===d.rep;});
+        if(ri>=0&&d.quarter>=0&&d.quarter<=3) perfTargets[ri][d.quarter]={rev:d.rev||0,clients:d.clients||0,pipeline:d.negotiating||0,apps:d.apps||0};
+      });
+    }
+    // Load monthly subjects
+    var {data:dbMs} = await sb.from('monthly_subjects').select('*');
+    if(dbMs){
+      monthlySubjects={samuel:[],christian:[],amine:[]};
+      dbMs.forEach(function(d){
+        if(!monthlySubjects[d.rep])monthlySubjects[d.rep]=[];
+        monthlySubjects[d.rep].push({_id:d.id,month:d.month||'',date:d.date||'',account:d.account||'',volume:d.volume||0,currency:d.currency||'EUR',potential:d.potential||0,followup:d.followup||'',isPipe:d.is_pipe||false,isDemo:d.is_demo||false});
+      });
+    }
+    // Load mgr notes
+    var {data:dbNotes} = await sb.from('mgr_notes').select('*');
+    if(dbNotes) dbNotes.forEach(function(d){mgrNotes[d.rep]={text:d.note||'',risk:d.risk||''};});
+    // Load weekly
+    var {data:dbWk} = await sb.from('weekly_data').select('*').eq('week_key','current').maybeSingle();
+    if(dbWk) weeklyData={anticipatedResult:dbWk.anticipated_result||'',appsBack:dbWk.apps_back||0,accountOpenings:dbWk.account_openings||0,ftCount:dbWk.ft_count||0,rdvCount:dbWk.rdv_count||0,teamRevenue:dbWk.team_revenue||0,items:weeklyData.items||[]};
+    var {data:dbWkItems} = await sb.from('weekly_items').select('*').eq('week_key','current');
+    if(dbWkItems) weeklyData.items=dbWkItems.map(function(d){return{_id:d.id,title:d.title||'',rep:d.rep||'',prio:d.prio||'Normal',notes:d.notes||''};});
+    // Load recap
+    var {data:dbRec} = await sb.from('recap_data').select('*');
+    if(dbRec) dbRec.forEach(function(d){recapData[d.month]={done:d.done||'',plan:d.plan||'',blockers:d.blockers||'',improve:d.improve||''};});
+    // Load custom tabs
+    var {data:dbTabs} = await sb.from('custom_tabs').select('*').order('sort_order');
+    if(dbTabs){
+customTabs={samuel:[],christian:[],amine:[],manager:[]};
+      dbTabs.forEach(function(d){if(!customTabs[d.rep])customTabs[d.rep]=[];if(d.tabs_json){try{var parsed=JSON.parse(d.tabs_json);customTabs[d.rep]=parsed;}catch(e){}}else{customTabs[d.rep].push({name:d.name||'',type:'Texte libre',content:d.content||'',tableData:[['','',''],['','',''],['','','']],listItems:[]});}});
+    }
+    // Load annual target
+    var {data:dbAts} = await sb.from('annual_target').select('*').order('updated_at',{ascending:false});
+    // Load team monthly targets
+    if(dbAts){
+      var tmRow=dbAts.find(function(d){return d.fiscal_year==='team_monthly_2026-27';});
+      if(tmRow&&tmRow.team_monthly_json){
+        try{teamMonthlyTargets=JSON.parse(tmRow.team_monthly_json);}catch(e){}
+      }
+    }
+    var dbAt=null;
+    if(dbAts&&dbAts.length){
+      // Prefer matching fiscal year, fallback to most recent
+      dbAt=dbAts.find(function(d){return d.fiscal_year==='2026-27';})||dbAts[0];
+    }
+    if(dbAt) annualTeamTarget={fiscal_year:dbAt.fiscal_year||'2026-27',rev:dbAt.rev||0,clients:dbAt.clients||0,pipeline:dbAt.negotiating||0,apps:dbAt.apps||0,meeting:dbAt.meeting||0,opportunity:dbAt.opportunity||0};
+    // Load per-rep FY targets
+    var {data:dbRepFY} = await sb.from('monthly_targets').select('*').eq('month_key','fy_target');
+    if(dbRepFY){
+      dbRepFY.forEach(function(d){annualRepTargets[d.rep]=d.rev||0;});
+    }
+    // Load weekly KPIs
+    var {data:dbWKPIs} = await sb.from('weekly_kpis').select('*');
+    if(dbWKPIs){
+      weeklyKPIs={};
+      weeklyPrev={};
+      dbWKPIs.forEach(function(d){
+        if(d.rep.endsWith('_prev')){
+          var repKey=d.rep.replace('_prev','');
+          if(!weeklyPrev[repKey])weeklyPrev[repKey]={};
+          weeklyPrev[repKey][d.week_start]={rev:d.rev||0,apps:d.apps||0,clients:d.clients||0,meeting:d.meeting||0,opportunity:d.opportunity||0,notes:d.comment||''};
+        } else {
+          if(!weeklyKPIs[d.rep])weeklyKPIs[d.rep]={};
+          weeklyKPIs[d.rep][d.week_start]={rev:d.rev||0,negotiating:d.negotiating||0,apps:d.apps||0,clients:d.clients||0,meeting:d.meeting||0,opportunity:d.opportunity||0,bigClients:d.big_clients||'',comment:d.comment||''};
+        }
+      });
+    }
+    // Load monthly targets
+    var {data:dbMTgts} = await sb.from('monthly_targets').select('*');
+    if(dbMTgts){
+      weeklyTargets={};
+      dbMTgts.forEach(function(d){
+        if(!weeklyTargets[d.rep])weeklyTargets[d.rep]={};
+        weeklyTargets[d.rep][d.month_key]={rev:d.rev||0,negotiating:d.negotiating||0,apps:d.apps||0,clients:d.clients||0,meeting:d.meeting||0,opportunity:d.opportunity||0};
+      });
+    }
+  } catch(e){ console.error('Load error:',e); alert('Erreur de connexion à la base de données. Vérifiez que les tables Supabase existent.\n\nDétail: '+e.message); }
+  hideLoading();
+}
+
+// ── SAVE FUNCTIONS ──────────────────────────────────────────────
+
+async function saveDealToDB(repKey, deal){
+  if(repKey==='manager'){return saveMgrDealToDB(deal);}
+  var row={rep:repKey,client_type:deal.clientType,account:deal.account,email:deal.email,rev:deal.rev,stage:deal.stage,proba:deal.proba,sell_ccy:deal.sellCcy,buy_ccy:deal.buyCcy,fx_vol:deal.fxVol,closing:deal.closing||null,followup:deal.followup||null,closing_date:deal.closingDate||null,comment:deal.comment,updated_at:new Date().toISOString()};
+  if(deal._id){
+    await sb.from('deals').update(row).eq('id',deal._id);
+    return deal._id;
+  } else {
+    var {data} = await sb.from('deals').insert(row).select().single();
+    return data?data.id:null;
+  }
+}
+async function deleteDealFromDB(id){ await sb.from('deals').delete().eq('id',id); }
+
+async function savePerfToDB(repKey, quarter, d){
+  var ri=REPS.findIndex(function(r){return r.key===repKey;});
+  await sb.from('perf_data').upsert({rep:repKey,quarter:quarter,rev:d.rev,clients:d.clients,negotiating:d.pipeline,apps:d.apps,updated_at:new Date().toISOString()},{onConflict:'rep,quarter'});
+}
+async function saveTargetToDB(repKey, quarter, t){
+  await sb.from('targets').upsert({rep:repKey,quarter:quarter,rev:t.rev,clients:t.clients,negotiating:t.pipeline,apps:t.apps,updated_at:new Date().toISOString()},{onConflict:'rep,quarter'});
+}
+async function saveMSubjectToDB(rep, subject){
+  var row={rep:rep,month:subject.month,date:subject.date||null,account:subject.account,volume:subject.volume,currency:subject.currency,potential:subject.potential,followup:subject.followup,is_pipe:subject.isPipe,is_demo:subject.isDemo};
+  if(subject._id){await sb.from('monthly_subjects').update(row).eq('id',subject._id);return subject._id;}
+  else{var {data}=await sb.from('monthly_subjects').insert(row).select().single();return data?data.id:null;}
+}
+async function deleteMSubjectFromDB(id){ await sb.from('monthly_subjects').delete().eq('id',id); }
+
+async function saveMgrDealToDB(deal){
+  var row={account:deal.account,email:deal.email,rev:deal.rev,stage:deal.stage,proba:deal.proba,sell_ccy:deal.sellCcy,buy_ccy:deal.buyCcy,fx_vol:deal.fxVol,closing:deal.closing||null,followup:deal.followup||null,comment:deal.comment,updated_at:new Date().toISOString()};
+  if(deal._id){await sb.from('mgr_deals').update(row).eq('id',deal._id);return deal._id;}
+  else{var {data}=await sb.from('mgr_deals').insert(row).select().single();return data?data.id:null;}
+}
+async function deleteMgrDealFromDB(id){ await sb.from('mgr_deals').delete().eq('id',id); }
+
+async function saveNoteToDB(repKey, note, risk){
+  await sb.from('mgr_notes').upsert({rep:repKey,note:note,risk:risk,updated_at:new Date().toISOString()},{onConflict:'rep'});
+}
+async function saveWeeklyToDB(){
+  await sb.from('weekly_data').upsert({week_key:'current',anticipated_result:weeklyData.anticipatedResult,apps_back:weeklyData.appsBack,account_openings:weeklyData.accountOpenings,ft_count:weeklyData.ftCount,rdv_count:weeklyData.rdvCount,team_revenue:weeklyData.teamRevenue,updated_at:new Date().toISOString()},{onConflict:'week_key'});
+}
+async function saveWkItemToDB(item){
+  var {data}=await sb.from('weekly_items').insert({week_key:'current',title:item.title,rep:item.rep,prio:item.prio,notes:item.notes}).select().single();
+  return data?data.id:null;
+}
+async function deleteWkItemFromDB(id){ await sb.from('weekly_items').delete().eq('id',id); }
+async function saveWeeklyKPIToDB(repKey, wk, data){
+  var row={rep:repKey,week_start:wk,rev:data.rev||0,negotiating:data.negotiating||0,apps:data.apps||0,clients:data.clients||0,meeting:data.meeting||0,opportunity:data.opportunity||0,updated_at:new Date().toISOString()};
+  await sb.from('weekly_kpis').upsert(row,{onConflict:'rep,week_start'});
+}
+async function saveMonthlyTargetToDB(repKey, monthKey, data){
+  var row={rep:repKey,month_key:monthKey,rev:data.rev||0,negotiating:data.negotiating||0,apps:data.apps||0,clients:data.clients||0,meeting:data.meeting||0,opportunity:data.opportunity||0,updated_at:new Date().toISOString()};
+  await sb.from('monthly_targets').upsert(row,{onConflict:'rep,month_key'});
+}
+async function saveRecapToDB(month, data){
+  await sb.from('recap_data').upsert({month:month,done:data.done,plan:data.plan,blockers:data.blockers,improve:data.improve,updated_at:new Date().toISOString()},{onConflict:'month'});
+}
+async function saveCustomTabToDB(rep, tab){
+  var row={rep:rep,name:tab.name,content:tab.content||'',sort_order:tab.sort_order||0,updated_at:new Date().toISOString()};
+  if(tab._id){await sb.from('custom_tabs').update(row).eq('id',tab._id);return tab._id;}
+  else{var {data}=await sb.from('custom_tabs').insert(row).select().single();return data?data.id:null;}
+}
+async function deleteCustomTabFromDB(id){ await sb.from('custom_tabs').delete().eq('id',id); }
+async function saveAnnualTargetToDB(t){
+  var fy=t.fiscal_year||'2025-26';
+  await sb.from('annual_target').upsert({fiscal_year:fy,rev:t.rev,clients:t.clients||0,negotiating:t.pipeline||0,apps:t.apps||0,updated_at:new Date().toISOString()},{onConflict:'fiscal_year'});
+}
+
+// Deals per rep
+let deals = {samuel:[],christian:[],amine:[]};
+let mgrDeals = [];
+let mgrPerfData = [
+  {rev:0,clients:0,pipeline:0,apps:0},
+  {rev:0,clients:0,pipeline:0,apps:0},
+  {rev:0,clients:0,pipeline:0,apps:0},
+  {rev:0,clients:0,pipeline:0,apps:0}
+];
+
+// Weekly data (manager)
+let weeklyKPIs = {}; // {rep: {weekKey: {rev,negotiating,apps,clients,meeting,opportunity}}}
+let weeklyPrev = {};  // {rep: {weekKey: {rev,apps,clients,meeting,opportunity,notes}}} // {rep: {'2026-05-04': {rev,negotiating,apps,clients,meeting,opportunity}, ...}}
+let weeklyTargets = {}; // {rep: {'2026-05': {rev,negotiating,apps,clients,meeting,opportunity}}} monthly targets
+let currentFiscalYear = '2026-27';
+let fiscalStart = new Date('2026-05-01');
+
+function getFiscalWeeks(){
+  var weeks=[];
+  // Start from the Monday of the week containing fiscalStart
+  var d=new Date(fiscalStart);
+  var day=d.getDay(); // 0=Sun,1=Mon...5=Fri
+  var diff=day===0?1:(day===1?0:8-day); // days to next Monday (or same if already Monday)
+  if(day!==1) d.setDate(d.getDate()+(day===0?1:8-day));
+  var end=new Date('2027-05-01');
+  while(d<end){
+    weeks.push(new Date(d));
+    d.setDate(d.getDate()+7);
+  }
+  return weeks;
+}
+function getCurrentWeekKey(){
+  // If before fiscal start, return first week of FY
+  var today=new Date();
+  if(today<fiscalStart) return weekKey(fiscalStart);
+  var day=today.getDay();
+  var diff=today.getDate()-day+(day===0?-6:1);
+  var mon=new Date(today);mon.setDate(diff);
+  return weekKey(mon);
+}
+function weekKey(d){ return d.toISOString().split('T')[0]; }
+function weekLabel(d){
+  var days=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+  var months=['Jan','Fév','Mar','Avr','Mai','Jun','Juil','Août','Sep','Oct','Nov','Déc'];
+  return days[d.getDay()]+' '+d.getDate()+' '+months[d.getMonth()];
+}
+function getMonthKey(d){ return d.toISOString().slice(0,7); }
+function getCurrentWeekKey(){
+  var today=new Date();
+  var day=today.getDay();
+  var diff=today.getDate()-day+(day===0?-6:1);
+  var mon=new Date(today.setDate(diff));
+  return weekKey(mon);
+}
+function getCurrentMonthKey(){ return getMonthKey(new Date()); }
+function getWeeksInMonth(monthKey){
+  return getFiscalWeeks().filter(function(w){ return getMonthKey(w)===monthKey; });
+}
+function getWeeksInQuarter(qIdx){
+  var qMonths=[['2026-05','2026-06','2026-07'],['2026-08','2026-09','2026-10'],['2026-11','2026-12','2027-01'],['2027-02','2027-03','2027-04']];
+  var months=qMonths[qIdx]||[];
+  return getFiscalWeeks().filter(function(w){ return months.indexOf(getMonthKey(w))>=0; });
+}
+function sumWeeks(repKey, weeksList, kpi){
+  var d=weeklyKPIs[repKey]||{};
+  return weeksList.reduce(function(s,w){ var wk=weekKey(w); return s+((d[wk]&&d[wk][kpi])||0); },0);
+}
+function sumAllRepsWeeks(weeksList, kpi){
+  var repSum=REPS.reduce(function(s,r){ return s+sumWeeks(r.key,weeksList,kpi); },0);
+  // Add manager's weekly KPIs
+  var mgrSum=sumWeeks('manager',weeksList,kpi);
+  return repSum+mgrSum;
+}
+
+let weeklyData = {
+  anticipatedResult:'',
+  appsBack:0, accountOpenings:0, ftCount:0, rdvCount:0,
+  teamRevenue:0,
+  bigClients:'',
+  items:[]
+};
+
+// Monthly subjects per rep
+let monthlySubjects = {samuel:[],christian:[],amine:[]};
+
+// Manager notes
+let mgrNotes = {
+  samuel:{text:'',risk:''},
+  christian:{text:'',risk:''},
+  amine:{text:'',risk:''}
+};
+
+// Recap data
+let recapData = {};
+
+// Custom tabs per rep
+let customTabs = {samuel:[],christian:[],amine:[],manager:[]};
+
+// Saisie state
+let saisieRep=0, saisieQ=0, targetRepIdx=0, targetQIdx=0;
+
+// ═══════════════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════════════
+function fmtGBP(n){if(!n||isNaN(n))return'\xA30';if(n>=1000000)return'\xA3'+(n/1000000).toFixed(2)+'M';if(n>=1000)return'\xA3'+(n/1000).toFixed(1)+'k';return'\xA3'+Math.round(n);}
+function pct(a,b){return b>0?Math.round(a/b*100):0;}
+function badge(p){if(p>=75)return'<span class="kpi-badge ok">'+p+'% \u2713</span>';if(p>=65)return'<span class="kpi-badge warn">'+p+'% \u26a0</span>';return'<span class="kpi-badge danger">'+p+'% \u2193</span>';}
+function prog(p,color){return'<div class="prog-wrap"><div class="prog" style="width:'+Math.min(p,100)+'%;background:'+color+';"></div></div>';}
+function stageClass(s){var m={'Lead':'p-prospect','Opportunity':'p-qualif','Negotiating':'p-nego','Client':'p-won','Lost':'p-lost'};return m[s]||'p-prospect';}
+function repByKey(k){return REPS.find(function(r){return r.key===k;})||REPS[0];}
+function repIdx(k){return REPS.findIndex(function(r){return r.key===k;});}
+function esc(s){return s?String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'):''}
+
+// ═══════════════════════════════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════════════════════════════
+function tryLogin(){
+  var v=document.getElementById('pwdInput').value;
+  if(v===MGR_PWD){
+    isManager=true;
+    document.getElementById('loginOverlay').classList.add('hidden');
+    document.getElementById('app').classList.add('visible');
+    document.getElementById('modePill').textContent='Vue Manager';
+    document.getElementById('modePill').className='mode-pill pill-mgr';
+    currentRep='samuel';
+    loadPersisted();
+    document.getElementById('switchViewBtn').style.display='block';
+    buildNav();initApp();
+  } else {
+    document.getElementById('loginErr').textContent='Mot de passe incorrect.';
+  }
+}
+function enterAsSales(rep){
+  isManager=false;
+  currentRep=rep;
+  document.getElementById('loginOverlay').classList.add('hidden');
+  document.getElementById('app').classList.add('visible');
+  document.getElementById('modePill').textContent='Vue commercial';
+  document.getElementById('modePill').className='mode-pill pill-sales';
+  document.getElementById('repSelector').value=rep;
+  document.getElementById('repLabel').textContent=repByKey(rep).name;
+  loadPersisted();
+  document.getElementById('switchViewBtn').style.display='block';
+  var rw=document.getElementById('repSelectorWrap');if(rw)rw.style.display='block';
+  buildNav();initApp();
+}
+function switchView(){
+  if(!isManager){
+    // Going to manager - ask for password
+    var pwd=prompt('Mot de passe manager :');
+    if(pwd===MGR_PWD){
+      isManager=true;
+      document.getElementById('modePill').textContent='Vue Manager';
+      document.getElementById('modePill').className='mode-pill pill-mgr';
+      document.getElementById('viewToggleBtn').textContent='⇄ Passer en vue commercial';
+      document.getElementById('viewToggleBtn').style.background='var(--amber-l)';
+      document.getElementById('viewToggleBtn').style.color='var(--amber)';
+      document.getElementById('viewToggleBtn').style.borderColor='var(--amber)';
+      buildNav();showSection('dashboard');
+    } else if(pwd!==null){
+      alert('Mot de passe incorrect.');
+    }
+  } else {
+    // Going back to sales view
+    isManager=false;
+    document.getElementById('modePill').textContent='Vue commercial';
+    document.getElementById('modePill').className='mode-pill pill-sales';
+    document.getElementById('viewToggleBtn').textContent='⇄ Passer en vue manager';
+    document.getElementById('viewToggleBtn').style.background='var(--ebury-blue-l)';
+    document.getElementById('viewToggleBtn').style.color='var(--ebury-blue-d)';
+    document.getElementById('viewToggleBtn').style.borderColor='var(--ebury-blue)';
+    buildNav();showSection('dashboard');
+  }
+}
+function switchRep(v){
+  currentRep=v;
+  document.getElementById('repLabel').textContent=repByKey(v).name;
+  renderSection(currentSection);
+}
+function setPeriod(p,btn){
+  currentPeriod=p;
+  document.querySelectorAll('.psw-btn').forEach(function(b){b.classList.remove('active');});
+  btn.classList.add('active');
+  renderSection(currentSection);
+}
+var currentDashPeriod='week';
+function setDashPeriod(p,btn){
+  currentDashPeriod=p;
+  document.querySelectorAll('.dash-period-btn').forEach(function(b){b.classList.remove('active');});
+  if(btn)btn.classList.add('active');
+  renderSection('dashboard');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════════════════════════════
+function buildNav(){
+  var html='';
+  // Shared items for both views
+  html+=navItem('dashboard','&#9632;','Dashboard');
+  html+=navItem('pipe','&#9645;','Pipe');
+  html+=navItem('sales-weekly','&#128200;','Ma semaine');
+  html+=navItem('sales-monthly','&#128202;','Mon mois');
+  html+=navItem('monthly-subjects','&#128197;','Monthly Subjects');
+  html+=navItem('monthly-targets-entry','&#127919;','Mes objectifs');
+  html+=navItem('custom-tabs','&#43;','Mes onglets');
+  // Manager-only items
+  if(isManager){
+    html+='<div class="nav-sep">Manager</div>';
+    html+=navItem('annual-target','&#127919;','Target annuelle','MGR');
+    html+=navItem('perf-mtd','&#127941;','MTD / QTD / FY','MGR');
+    html+=navItem('weekly','&#128202;','Weekly Manager','MGR');
+    html+=navItem('monthly','&#128197;','R\u00e9cap mensuel','MGR');
+    html+=navItem('team-pipe','&#9646;','Pipe \u00e9quipe','MGR');
+    html+=navItem('mgrpipe','&#128188;','Mon pipe MGR','MGR');
+    html+=navItem('notes','&#128221;','Notes priv\u00e9es','MGR');
+  }
+  document.getElementById('navMenu').innerHTML=html;
+}
+function navItem(id,icon,label,tag){
+  var tagHtml=tag?'<span class="mgr-tag">'+tag+'</span>':'';
+  return'<div class="nav-item" id="nav-'+id+'" onclick="showSection(\''+id+'\')">'+'<span class="nav-icon">'+icon+'</span>'+label+tagHtml+'</div>';
+}
+function goBack(){
+  if(navHistory.length>0){
+    var prev=navHistory.pop();
+    currentSection=prev;
+    document.querySelectorAll('.nav-item').forEach(function(el){el.classList.remove('active');});
+    var ni=document.getElementById('nav-'+prev);
+    if(ni)ni.classList.add('active');
+    renderSection(prev);
+  }
+}
+function backBtn(){
+  if(navHistory.length===0)return'';
+  return'<button onclick="goBack()" style="display:inline-flex;align-items:center;gap:5px;padding:5px 12px;font-size:12px;border:1px solid #6aaec8;border-radius:8px;background:#eaf4f9;color:#4a8fab;cursor:pointer;font-family:var(--font);">&#8592; Retour</button>';
+}
+function showSection(id){
+  if(currentSection && currentSection!==id) navHistory.push(currentSection);
+  if(navHistory.length>10) navHistory.shift();
+  currentSection=id;
+  document.querySelectorAll('.nav-item').forEach(function(el){el.classList.remove('active');});
+  var ni=document.getElementById('nav-'+id);
+  if(ni)ni.classList.add('active');
+  renderSection(id);
+}
+function initApp(){
+  showSection('dashboard');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER ROUTER
+// ═══════════════════════════════════════════════════════════════
+var navHistory=[];
+function renderSection(id){
+  var mc=document.getElementById('mainContent');
+  var html='';
+  if(id==='dashboard') html=renderDashboard();
+  else if(id==='saisie') html=renderSaisie();
+  else if(id==='pipe') html=renderPipe();
+  else if(id==='monthly-subjects') html=renderMonthlySubjects();
+  else if(id==='sales-weekly'){try{html=renderSalesWeekly();}catch(e){html='<div class="card" style="padding:2rem;color:var(--red);">Erreur: '+e.message+'</div>';console.error('renderSalesWeekly error:',e);}}
+  else if(id==='sales-monthly') html=renderSalesMonthly();
+  else if(id==='custom-tabs') html=renderCustomTabs();
+  else if(id==='team-pipe') html=renderTeamPipe();
+  else if(id==='monthly-targets-entry') html=renderMonthlyTargetsEntry();
+  else if(id==='team-weekly') html=renderTeamWeekly();
+  else if(id==='perf-mtd') html=renderPerfMTD();
+  else if(id==='weekly') html=renderWeekly();
+  else if(id==='monthly') html=renderMonthly();
+  else if(id==='mgrpipe') html=renderMgrPipe();
+  else if(id==='notes') html=renderNotes();
+  else if(id==='annual-target') html=renderAnnualTarget();
+  else html='<div style="padding:2rem;color:var(--muted);">Section en construction</div>';
+  mc.innerHTML=html;
+  if(id==='dashboard') initDashChart();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════════════
+// Build month labels for FY 2026-27
+function buildDashboard(){
+  var months=['2026-05','2026-06','2026-07','2026-08','2026-09','2026-10','2026-11','2026-12','2027-01','2027-02','2027-03','2027-04'];
+  var mLabels=['Mai','Juin','Juil','Août','Sep','Oct','Nov','Déc','Jan','Fév','Mar','Avr'];
+  return {months:months,mLabels:mLabels};
+}
+
+function renderDashboard(){
+  var period=currentDashPeriod||'month';
+  var curMonth=getCurrentMonthKey();
+  var FISCAL_MONTHS=['2026-05','2026-06','2026-07','2026-08','2026-09','2026-10','2026-11','2026-12','2027-01','2027-02','2027-03','2027-04'];
+  var q=currentQ, Q=QUARTERS[q];
+
+  // ── KPI calculations based on period ──
+  function teamSum(kpi, weekList){
+    var repSum=REPS.reduce(function(s,r){return s+sumWeeks(r.key,weekList,kpi);},0);
+    return repSum+sumWeeks('manager',weekList,kpi);
+  }
+  var weekList;
+  var periodLabel;
+  if(period==='week'){
+    var curWk=getCurrentWeekKey();
+    weekList=getFiscalWeeks().filter(function(w){return weekKey(w)===curWk;});
+    periodLabel='Semaine en cours';
+  } else if(period==='month'){
+    weekList=getWeeksInMonth(curMonth);
+    var MLABELS={'2026-05':'Mai','2026-06':'Juin','2026-07':'Juil','2026-08':'A\u00fbt','2026-09':'Sep','2026-10':'Oct','2026-11':'Nov','2026-12':'D\u00e9c','2027-01':'Jan','2027-02':'F\u00e9v','2027-03':'Mar','2027-04':'Avr'};
+    periodLabel='MTD '+(MLABELS[curMonth]||curMonth);
+  } else {
+    weekList=getWeeksInQuarter(q);
+    periodLabel='QTD '+Q.label;
+  }
+
+  var totRev=teamSum('rev',weekList);
+  var totCli=teamSum('clients',weekList);
+  var totApps=teamSum('apps',weekList);
+  var totMeet=teamSum('meeting',weekList);
+  var totOpp=teamSum('opportunity',weekList);
+
+  // MTD target
+  var tgtRev=REPS.reduce(function(s,r){return s+(((weeklyTargets[r.key]||{})[curMonth]||{}).rev||0);},0);
+  var pRev=pct(totRev,tgtRev);
+
+  // YTD (full FY)
+  var ytdWeeks=getFiscalWeeks();
+  var ytdRev=teamSum('rev',ytdWeeks);
+  var ytdTgt=annualTeamTarget.rev||0;
+  var ytdPct=pct(ytdRev,ytdTgt);
+
+  // Period buttons
+  var periodBtns='<button class="dash-period-btn q-btn'+(period==='week'?' active':'')+'" onclick="setDashPeriod(\'week\',this)">Semaine</button>'+
+    '<button class="dash-period-btn q-btn'+(period==='month'?' active':'')+'" onclick="setDashPeriod(\'month\',this)">Mois (MTD)</button>'+
+    '<button class="dash-period-btn q-btn'+(period==='quarter'?' active':'')+'" onclick="setDashPeriod(\'quarter\',this)">Quarter (QTD)</button>';
+
+  // KPI cards
+  var kpis='<div class="grid-4" style="margin-bottom:1.25rem;">';
+  kpis+='<div class="kpi"><div class="kpi-lbl">Net Revenue \u2014 '+periodLabel+'</div><div class="kpi-val">'+fmtGBP(totRev)+'</div>'+(tgtRev?'<div class="kpi-sub">Cible : '+fmtGBP(tgtRev)+'</div>'+badge(pRev)+prog(pRev,'#6aaec8'):'')+'</div>';
+  kpis+='<div class="kpi"><div class="kpi-lbl">Clients sign\u00e9s \u2014 '+periodLabel+'</div><div class="kpi-val">'+totCli+'</div></div>';
+  kpis+='<div class="kpi"><div class="kpi-lbl">Apps \u2014 '+periodLabel+'</div><div class="kpi-val">'+totApps+'</div></div>';
+  kpis+='<div class="kpi"><div class="kpi-lbl">Meeting \u2014 '+periodLabel+'</div><div class="kpi-val">'+totMeet+'</div></div>';
+  kpis+='</div>';
+
+  // YTD banner (manager only)
+  var ytdBanner='';
+  if(isManager){
+    ytdBanner='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.25rem;padding:14px;background:var(--ebury-blue-l);border-radius:var(--border-radius-lg);">';
+    ytdBanner+='<div><div style="font-size:10px;color:var(--ebury-blue-d);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">Revenue YTD</div><div style="font-size:20px;font-weight:700;font-family:var(--font-mono);color:var(--ebury-blue-d);">'+fmtGBP(ytdRev)+'</div></div>';
+    ytdBanner+='<div><div style="font-size:10px;color:var(--ebury-blue-d);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">Target FY</div><div style="font-size:20px;font-weight:700;font-family:var(--font-mono);color:var(--ebury-blue-d);">'+fmtGBP(ytdTgt)+'</div></div>';
+    ytdBanner+='<div><div style="font-size:10px;color:var(--ebury-blue-d);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">YTD %</div><div style="font-size:20px;font-weight:700;font-family:var(--font-mono);color:'+(ytdPct>=75?'var(--green)':ytdPct>=50?'var(--amber)':'var(--red)')+';">'+ytdPct+'%</div></div>';
+    var ytdDelta=ytdRev-ytdTgt;
+    ytdBanner+='<div><div style="font-size:10px;color:var(--ebury-blue-d);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">Delta YTD</div><div style="font-size:20px;font-weight:700;font-family:var(--font-mono);color:'+(ytdDelta>=0?'var(--green)':'var(--red)')+';">'+(ytdDelta>=0?'+':'')+fmtGBP(ytdDelta)+'</div></div>';
+    ytdBanner+='</div>';
+  }
+
+  // Leaderboard using weekly data
+  var lbSel='<select id="lbKpi" onchange="showSection(\'dashboard\')" style="font-size:11px;padding:2px 4px;border:none;background:transparent;font-family:var(--font);color:var(--muted);cursor:pointer;"><option value="rev">Net Revenue</option><option value="clients">Clients</option><option value="apps">Apps</option><option value="meeting">Meeting</option><option value="opportunity">Opport.</option></select>';
+  var lbKey=document.getElementById('lbKpi')?document.getElementById('lbKpi').value:'rev';
+  var lbData=REPS.map(function(rep,ri){
+    var val=teamSum?sumWeeks(rep.key,weekList,lbKey):0;
+    var tgt=((weeklyTargets[rep.key]||{})[curMonth]||{})[lbKey]||0;
+    return{val:val,tgt:tgt,i:ri};
+  }).sort(function(a,b){return b.val-a.val;});
+  var maxVal=lbData[0]&&lbData[0].val>0?lbData[0].val:1;
+  var lbRows='';
+  lbData.forEach(function(r,rank){
+    var rep=REPS[r.i];
+    var p2=pct(r.val,r.tgt);
+    var bw=Math.round(r.val/maxVal*100);
+    var isTop=rank===0;
+    var display=lbKey==='rev'?fmtGBP(r.val):r.val;
+    lbRows+='<div class="lb-row"><span class="'+(isTop?'lb-rank gold':'lb-rank')+'">'+(isTop?(rank+1)+' \u2605':(rank+1))+'</span>'+
+      '<div class="av '+rep.av+'">'+rep.init+'</div>'+
+      '<div class="lb-info"><div class="lb-name">'+rep.name+'</div><div class="lb-sub">'+p2+'% obj.</div></div>'+
+      '<div class="lb-bar-bg"><div class="lb-bar-fg" style="width:'+bw+'%;background:'+rep.color+';"></div></div>'+
+      '<div class="lb-amt">'+display+'</div></div>';
+  });
+
+  // Per-rep KPI breakdown (manager only)
+  var repBreakdown='';
+  if(isManager){
+    repBreakdown='<div class="card" style="margin-bottom:1.25rem;overflow-x:auto;">';
+    repBreakdown+='<div class="card-title">D\u00e9tail par commercial \u2014 '+periodLabel+'</div>';
+    repBreakdown+='<table class="tbl"><thead><tr><th>Commercial</th><th>Net Rev.</th><th>Clients</th><th>Apps</th><th>Meeting</th><th>Opport.</th></tr></thead><tbody>';
+    // Team total row
+    repBreakdown+='<tr style="background:var(--color-background-secondary);font-weight:600;"><td>\u00c9quipe</td><td class="mono">'+fmtGBP(totRev)+'</td><td>'+totCli+'</td><td>'+totApps+'</td><td>'+totMeet+'</td><td>'+totOpp+'</td></tr>';
+    // Manager row
+    var mgrRev=sumWeeks('manager',weekList,'rev');
+    repBreakdown+='<tr><td><div class="av av-m" style="width:22px;height:22px;font-size:9px;display:inline-flex;margin-right:5px;">M</div>Manager</td>';
+    repBreakdown+='<td class="mono">'+fmtGBP(mgrRev)+'</td>';
+    repBreakdown+='<td>'+sumWeeks('manager',weekList,'clients')+'</td>';
+    repBreakdown+='<td>'+sumWeeks('manager',weekList,'apps')+'</td>';
+    repBreakdown+='<td>'+sumWeeks('manager',weekList,'meeting')+'</td>';
+    repBreakdown+='<td>'+sumWeeks('manager',weekList,'opportunity')+'</td>';
+    repBreakdown+='</tr>';
+    REPS.forEach(function(rep){
+      repBreakdown+='<tr>';
+      repBreakdown+='<td><div class="av '+rep.av+'" style="width:22px;height:22px;font-size:9px;display:inline-flex;margin-right:5px;">'+rep.init+'</div>'+rep.name+'</td>';
+      repBreakdown+='<td class="mono">'+fmtGBP(sumWeeks(rep.key,weekList,'rev'))+'</td>';
+      repBreakdown+='<td>'+sumWeeks(rep.key,weekList,'clients')+'</td>';
+      repBreakdown+='<td>'+sumWeeks(rep.key,weekList,'apps')+'</td>';
+      repBreakdown+='<td>'+sumWeeks(rep.key,weekList,'meeting')+'</td>';
+      repBreakdown+='<td>'+sumWeeks(rep.key,weekList,'opportunity')+'</td>';
+      repBreakdown+='</tr>';
+    });
+    repBreakdown+='</tbody></table></div>';
+  }
+
+  // Alerts
+  var alHtml='';
+  if(lbData[0]){
+    alHtml+='<div class="al-item al-ok"><div class="al-dot"></div><div class="al-text"><span class="al-b">\u2605 Top</span> \u2014 '+REPS[lbData[0].i].name+' m\u00e8ne avec '+fmtGBP(lbData[0].val)+'.</div></div>';
+  }
+  lbData.forEach(function(r){
+    var p3=pct(r.val,r.tgt);
+    if(r.tgt>0&&p3<50) alHtml+='<div class="al-item al-danger"><div class="al-dot"></div><div class="al-text"><span class="al-b">'+REPS[r.i].name+'</span> \u2014 '+p3+'% obj. Action requise.</div></div>';
+    else if(r.tgt>0&&p3<75) alHtml+='<div class="al-item al-warn"><div class="al-dot"></div><div class="al-text"><span class="al-b">'+REPS[r.i].name+'</span> \u2014 '+p3+'% obj. Rythme \u00e0 surveiller.</div></div>';
+  });
+
+  // Sales personal widgets (non-manager)
+  var salesWidgets='';
+  if(!isManager){
+    var myWk=(weeklyKPIs[currentRep]||{})[getCurrentWeekKey()]||{};
+    var myMTDWeeks=getWeeksInMonth(curMonth);
+    var myMTDRev=sumWeeks(currentRep,myMTDWeeks,'rev');
+    var myMTDTgt=((weeklyTargets[currentRep]||{})[curMonth]||{}).rev||0;
+    var myPct=pct(myMTDRev,myMTDTgt);
+    var pColor=myPct>=75?'var(--green)':myPct>=50?'var(--amber)':'var(--red)';
+    salesWidgets='<div class="card" style="margin-bottom:1.25rem;">'+
+      '<div class="card-title" style="margin-bottom:6px;">Ma semaine \u2014 '+weekLabel(new Date(getCurrentWeekKey()+'T00:00:00'))+'</div>'+
+      '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:8px;">'+
+        '<div style="background:var(--color-background-secondary);border-radius:6px;padding:7px;"><div style="font-size:9px;color:var(--color-text-tertiary);">Net Rev.</div><div style="font-size:14px;font-weight:500;font-family:var(--font-mono);">'+fmtGBP(myWk.rev||0)+'</div></div>'+
+        '<div style="background:var(--color-background-secondary);border-radius:6px;padding:7px;"><div style="font-size:9px;color:var(--color-text-tertiary);">Apps</div><div style="font-size:14px;font-weight:500;font-family:var(--font-mono);">'+(myWk.apps||0)+'</div></div>'+
+        '<div style="background:var(--color-background-secondary);border-radius:6px;padding:7px;"><div style="font-size:9px;color:var(--color-text-tertiary);">Clients</div><div style="font-size:14px;font-weight:500;font-family:var(--font-mono);">'+(myWk.clients||0)+'</div></div>'+
+        '<div style="background:var(--color-background-secondary);border-radius:6px;padding:7px;"><div style="font-size:9px;color:var(--color-text-tertiary);">Meeting</div><div style="font-size:14px;font-weight:500;font-family:var(--font-mono);">'+(myWk.meeting||0)+'</div></div>'+
+        '<div style="background:var(--color-background-secondary);border-radius:6px;padding:7px;"><div style="font-size:9px;color:var(--color-text-tertiary);">Opport.</div><div style="font-size:14px;font-weight:500;font-family:var(--font-mono);">'+(myWk.opportunity||0)+'</div></div>'+
+      '</div>'+
+      '<div style="text-align:right;"><button onclick="showSection(\'sales-weekly\')" style="font-size:10px;padding:3px 8px;border:0.5px solid #6aaec8;border-radius:6px;background:#eaf4f9;color:#4a8fab;cursor:pointer;">Saisir ma semaine \u2192</button></div>'+
+    '</div>'+
+    '<div class="card" style="margin-bottom:1.25rem;">'+
+      '<div class="card-title" style="margin-bottom:6px;">Mon mois (MTD)</div>'+
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px;">'+
+        '<div style="background:var(--color-background-secondary);border-radius:6px;padding:7px;"><div style="font-size:9px;color:var(--color-text-tertiary);">Rev. MTD</div><div style="font-size:14px;font-weight:500;font-family:var(--font-mono);">'+fmtGBP(myMTDRev)+'</div></div>'+
+        '<div style="background:var(--color-background-secondary);border-radius:6px;padding:7px;"><div style="font-size:9px;color:var(--color-text-tertiary);">Target MTD</div><div style="font-size:14px;font-weight:500;font-family:var(--font-mono);">'+(myMTDTgt?fmtGBP(myMTDTgt):'\u2014')+'</div></div>'+
+        '<div style="background:var(--color-background-secondary);border-radius:6px;padding:7px;"><div style="font-size:9px;color:var(--color-text-tertiary);">MTD %</div><div style="font-size:14px;font-weight:500;font-family:var(--font-mono);color:'+pColor+';">'+(myMTDTgt?myPct+'%':'\u2014')+'</div></div>'+
+      '</div>'+
+      '<div style="text-align:right;"><button onclick="showSection(\'sales-monthly\')" style="font-size:10px;padding:3px 8px;border:0.5px solid #6aaec8;border-radius:6px;background:#eaf4f9;color:#4a8fab;cursor:pointer;">D\u00e9tails \u2192</button></div>'+
+    '</div>';
+  }
+
+  // Monthly chart
+  var chartCard='<div class="card"><div class="card-title" style="display:flex;align-items:center;justify-content:space-between;">'+
+    '<span>Net Revenue \u2014 \u00e9volution mensuelle</span>'+
+    '<div style="display:flex;gap:10px;font-size:11px;">'+REPS.map(function(r,i){var cols=['#059669','#2563EB','#D97706'];return'<span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+cols[i]+';margin-right:4px;"></span>'+r.name+'</span>';}).join('')+'</div>'+
+    '</div>'+
+    '<div class="chart-wrap" style="height:200px;"><canvas id="trendChart" role="img" aria-label="Net revenue mensuel">Net revenue \u00e9volution mensuelle</canvas></div></div>';
+
+  return '<div class="ph">'+backBtn()+'<div><div class="ph-title">Dashboard \u00e9quipe</div><div class="ph-sub">FY 2026-27 \u2022 '+periodLabel+'</div></div>'+
+    '<div class="q-row">'+periodBtns+'</div></div>'+
+    ytdBanner+
+    salesWidgets+
+    kpis+
+    repBreakdown+
+    '<div class="grid-2">'+
+      '<div class="card"><div class="card-title">Leaderboard \u2014 '+lbSel+'</div>'+lbRows+'</div>'+
+    '</div>'+
+    chartCard;
+}
+function setQ(q){
+  currentQ=q;
+  document.querySelectorAll('.q-btn').forEach(function(b){b.classList.remove('active');});
+  var btns=document.querySelectorAll('.q-btn');
+  if(btns[q])btns[q].classList.add('active');
+  renderSection('dashboard');
+}
+
+function renderMonthlyChart(){ setTimeout(initMonthlyChart, 50); }
+function initDashChart(){ initMonthlyChart(); }
+function initMonthlyChart(){
+  var canvas=document.getElementById('trendChart');
+  if(!canvas)return;
+  var bd=buildDashboard();
+  var repColors=['#059669','#2563EB','#D97706'];
+  var datasets=REPS.map(function(rep,ri){
+    var data=bd.months.map(function(m){
+      return getWeeksInMonth(m).reduce(function(s,w){return s+(((weeklyKPIs[rep.key]||{})[weekKey(w)]||{}).rev||0);},0);
+    });
+    return{label:rep.name,data:data,borderColor:repColors[ri],backgroundColor:'transparent',borderWidth:2,pointRadius:3,pointBackgroundColor:repColors[ri],tension:0.35};
+  });
+  if(trendChart)trendChart.destroy();
+  trendChart=new Chart(canvas,{
+    type:'line',
+    data:{labels:bd.mLabels,datasets:datasets},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:11}}},y:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{font:{size:11},callback:function(v){return fmtGBP(v);}}}}}
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SAISIE
+// ═══════════════════════════════════════════════════════════════
+function renderSaisie(){
+  var repTabs=REPS.map(function(r,i){return'<button class="q-btn'+(i===saisieRep?' active':'')+'" onclick="setSaisieRep('+i+')">'+r.name+'</button>';}).join('');
+  var qTabsD=QUARTERS.map(function(q,i){return'<button class="q-btn'+(i===saisieQ?' active':'')+'" onclick="setSaisieQ('+i+')">'+q.label+'</button>';}).join('');
+  var d=perfData[saisieRep][saisieQ];
+  var html='<div class="ph">'+backBtn()+'<div><div class="ph-title">Saisie donn\u00e9es Salesforce</div><div class="ph-sub">Mise \u00e0 jour des KPIs par commercial et quarter</div></div></div>';
+  html+='<div class="card" style="margin-bottom:1rem;">';
+  html+='<div class="card-title">Donn\u00e9es r\u00e9alis\u00e9es</div>';
+  html+='<div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">'+repTabs+'</div>';
+  html+='<div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;">'+qTabsD+'</div>';
+  html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">';
+  html+='<div class="fg"><span class="fl">Net Revenue (\xA3)</span><input class="fi" type="number" id="in_rev" value="'+(d.rev||'')+'" min="0" step="100"></div>';
+  html+='<div class="fg"><span class="fl">Clients sign\u00e9s</span><input class="fi" type="number" id="in_clients" value="'+(d.clients||'')+'" min="0"></div>';
+  html+='<div class="fg"><span class="fl">Negotiating (nb)</span><input class="fi" type="number" id="in_pipe" value="'+(d.pipeline||'')+'" min="0"></div>';
+  html+='<div class="fg"><span class="fl">Apps soumises</span><input class="fi" type="number" id="in_apps" value="'+(d.apps||'')+'" min="0"></div>';
+  html+='</div>';
+  html+='<button class="btn-save" onclick="saveData()">Enregistrer</button>';
+  html+='</div>';
+  if(isManager){
+    var qTabsT=QUARTERS.map(function(q,i){return'<button class="q-btn'+(i===targetQIdx?' active':'')+'" onclick="setTargetQ('+i+')">'+q.label+'</button>';}).join('');
+    var repTabsT=REPS.map(function(r,i){return'<button class="q-btn'+(i===targetRepIdx?' active':'')+'" onclick="setTargetRep('+i+')">'+r.name+'</button>';}).join('');
+    var t=perfTargets[targetRepIdx][targetQIdx];
+    html+='<div class="card" style="margin-bottom:1rem;">';
+    html+='<div class="card-title">Objectifs par commercial &amp; quarter</div>';
+    html+='<div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">'+repTabsT+'</div>';
+    html+='<div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;">'+qTabsT+'</div>';
+    html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">';
+    html+='<div class="fg"><span class="fl">Cible Net Revenue (\xA3)</span><input class="fi" type="number" id="t_rev" value="'+(t.rev||'')+'" min="0" step="100"></div>';
+    html+='<div class="fg"><span class="fl">Cible Clients</span><input class="fi" type="number" id="t_clients" value="'+(t.clients||'')+'" min="0"></div>';
+    html+='<div class="fg"><span class="fl">Cible Negotiating (nb)</span><input class="fi" type="number" id="t_pipe" value="'+(t.pipeline||'')+'" min="0"></div>';
+    html+='<div class="fg"><span class="fl">Cible Apps</span><input class="fi" type="number" id="t_apps" value="'+(t.apps||'')+'" min="0"></div>';
+    html+='</div>';
+    html+='<button class="btn-save" onclick="saveTarget()">Enregistrer objectifs</button>';
+    html+='</div>';
+    html+='<div class="card" style="border:1px solid var(--amber-l);">';
+    html+='<div class="card-title" style="color:var(--amber);">Mon revenu \u2014 Manager</div>';
+    html+='<div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">';
+    html+=QUARTERS.map(function(qq,i){return'<button class="q-btn'+(i===saisieQ?' active':'')+'" onclick="setSaisieQ('+i+')">'+qq.label+'</button>';}).join('');
+    html+='</div>';
+    html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">';
+    html+='<div class="fg"><span class="fl">Net Revenue (\xA3)</span><input class="fi" type="number" id="mgr_rev" value="'+(mgrPerfData[saisieQ].rev||'')+'" min="0" step="100"></div>';
+    html+='<div class="fg"><span class="fl">Negotiating (nb)</span><input class="fi" type="number" id="mgr_pipe" value="'+(mgrPerfData[saisieQ].pipeline||'')+'" min="0"></div>';
+    html+='</div>';
+    html+='<button class="btn-save" onclick="saveMgrPerf()">Enregistrer</button>';
+    html+='</div>';
+  }
+  return html;
+}
+function saveMgrPerf(){
+  mgrPerfData[saisieQ].rev=parseFloat(document.getElementById('mgr_rev').value)||0;
+  mgrPerfData[saisieQ].pipeline=parseFloat(document.getElementById('mgr_pipe').value)||0;
+  sb.from('perf_data').upsert({rep:'manager',quarter:saisieQ,rev:mgrPerfData[saisieQ].rev,clients:0,negotiating:mgrPerfData[saisieQ].pipeline,apps:0,updated_at:new Date().toISOString()},{onConflict:'rep,quarter'}).then(function(){showSection('saisie');});
+}
+function setSaisieRep(i){saisieRep=i;showSection('saisie');}
+function setSaisieQ(i){saisieQ=i;showSection('saisie');}
+function setTargetRep(i){targetRepIdx=i;showSection('saisie');}
+function setTargetQ(i){targetQIdx=i;showSection('saisie');}
+function saveData(){
+  perfData[saisieRep][saisieQ]={
+    rev:parseFloat(document.getElementById('in_rev').value)||0,
+    clients:parseInt(document.getElementById('in_clients').value)||0,
+    pipeline:parseFloat(document.getElementById('in_pipe').value)||0,
+    apps:parseInt(document.getElementById('in_apps').value)||0
+  };
+  showLoading('Sauvegarde...');
+  savePerfToDB(REPS[saisieRep].key,saisieQ,perfData[saisieRep][saisieQ]).then(function(){hideLoading();});
+  showSection('saisie');
+}
+function saveTarget(){
+  perfTargets[targetRepIdx][targetQIdx]={
+    rev:parseFloat(document.getElementById('t_rev').value)||0,
+    clients:parseInt(document.getElementById('t_clients').value)||0,
+    opportunity:parseFloat(document.getElementById('t_opp')?document.getElementById('t_opp').value:0)||0,
+    pipeline:parseFloat(document.getElementById('t_pipe').value)||0,
+    meeting:parseInt(document.getElementById('t_meeting')?document.getElementById('t_meeting').value:0)||0,
+    apps:parseInt(document.getElementById('t_apps').value)||0
+  };
+  showLoading('Sauvegarde...');
+  saveTargetToDB(REPS[targetRepIdx].key,targetQIdx,perfTargets[targetRepIdx][targetQIdx]).then(function(){hideLoading();});
+  showSection('saisie');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PIPELINE
+// ═══════════════════════════════════════════════════════════════
+var pipeFilter='all';
+function renderPipe(){
+  var rep=currentRep;
+  var repDeals=deals[rep]||[];
+  var STAGES=['Lead','Opportunity','Negotiating','Client','Lost'];
+
+  var repTabsHtml='';
+  if(isManager){
+    repTabsHtml='<div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;">';
+    REPS.forEach(function(r){repTabsHtml+='<button class="q-btn'+(currentRep===r.key?' active':'')+'" onclick="switchPipeRep(\''+r.key+'\')">'+r.name+'</button>';});
+    repTabsHtml+='</div>';
+    repDeals=deals[rep]||[];
+  }
+
+  var total=repDeals.reduce(function(s,d){return s+(d.rev||0);},0);
+  var active=repDeals.filter(function(d){return d.stage!=='Client'&&d.stage!=='Lost';});
+  var totActive=active.reduce(function(s,d){return s+(d.rev||0);},0);
+
+  var tbody='';
+  repDeals.forEach(function(d,dIdx){
+    var stageOpts=STAGES.map(function(s){return'<option value="'+s+'"'+(d.stage===s?' selected':'')+'>'+s+'</option>';}).join('');
+    tbody+='<tr>';
+    tbody+='<td><strong>'+esc(d.account||'')+'</strong>'+(d.email?'<br><span style="font-size:10px;color:var(--color-text-tertiary);">'+esc(d.email)+'</span>':'')+'</td>';
+    tbody+='<td class="mono">'+fmtGBP(d.rev||0)+'</td>';
+    tbody+='<td>'+(d.sellCcy||'—')+' / '+(d.buyCcy||'—')+'</td>';
+    tbody+='<td><select style="font-size:11px;padding:3px 6px;border:0.5px solid var(--color-border-secondary);border-radius:6px;background:var(--color-background-secondary);font-family:var(--font);cursor:pointer;" onchange="updateDealStage(\''+rep+'\','+dIdx+',this.value)">'+stageOpts+'</select></td>';
+    tbody+='<td class="mono">'+d.proba+'%</td>';
+    tbody+='<td style="font-size:11px;color:var(--color-text-tertiary);">'+(d.closingDate||'—')+'</td>';
+    tbody+='<td style="font-size:11px;color:var(--color-text-tertiary);">'+(d.comment?esc(d.comment).substring(0,30):'—')+'</td>';
+    tbody+='<td style="white-space:nowrap;">'+
+      '<button class="btn-sm" onclick="openDealModal(\''+rep+'\','+dIdx+')" style="margin-right:4px;">Edit</button>'+
+      '<button class="btn-sm del" onclick="confirmDelDeal(\''+rep+'\','+dIdx+')">\u2715</button>'+
+    '</td>';
+    tbody+='</tr>';
+  });
+
+  if(!tbody) tbody='<tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--color-text-tertiary);">Aucun deal — cliquez sur + Nouveau deal</td></tr>';
+
+  return '<div class="ph">'+backBtn()+'<div><div class="ph-title">Pipe</div><div class="ph-sub">'+(isManager?'Vue par commercial':''+repByKey(rep).name+' \u2014 New Business')+'</div></div>'+
+    '<div style="display:flex;flex-direction:column;gap:8px;min-width:168px;">'+
+    '<button class="btn-save" onclick="openDealModal(\''+rep+'\',null)" style="width:100%;">+ Nouveau deal</button>'+
+    '<button onclick="copyAllEmails(\'pipe\')" style="width:100%;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 14px;font-size:12px;font-weight:500;border:1.5px solid #6aaec8;border-radius:8px;background:#fff;color:#4a8fab;cursor:pointer;font-family:var(--font);">&#128203; Copier les emails</button>'+
+    '</div></div>'+
+    '<div style="display:flex;gap:12px;margin-bottom:1rem;flex-wrap:wrap;">'+
+      '<div class="kpi" style="flex:1;min-width:120px;"><div class="kpi-lbl">Total pipe</div><div class="kpi-val">'+fmtGBP(total)+'</div></div>'+
+      '<div class="kpi" style="flex:1;min-width:120px;"><div class="kpi-lbl">Actif (hors Client/Lost)</div><div class="kpi-val">'+fmtGBP(totActive)+'</div></div>'+
+      '<div class="kpi" style="flex:1;min-width:120px;"><div class="kpi-lbl">Nb deals</div><div class="kpi-val">'+repDeals.length+'</div></div>'+
+    '</div>'+
+    '<div class="card" style="overflow-x:auto;">'+
+      '<table class="tbl">'+
+        '<thead><tr><th>Compte</th><th>Rev. estim.</th><th>Devises</th><th>Étape</th><th>Proba</th><th>Closing</th><th>Commentaire</th><th></th></tr></thead>'+
+        '<tbody>'+tbody+'</tbody>'+
+      '</table>'+
+    '</div>';
+}
+
+function switchPipeRep(k){currentRep=k;document.getElementById('repSelector').value=k;showSection('pipe');}
+function setPipeFilter(f){pipeFilter=f;showSection('pipe');}
+
+function openDealModal(repKey,editIdx){
+  var isEdit=editIdx!==undefined&&editIdx>=0;
+  var d=isEdit?(repKey==='manager'?mgrDeals[editIdx]:deals[repKey][editIdx]):{};
+  var currOpts=CURRENCIES.map(function(c){return'<option value="'+c+'">'+c+'</option>';}).join('');
+  document.getElementById('modalTitle').textContent=isEdit?'Modifier le deal':'Nouveau deal \u2014 New Business';
+  document.getElementById('modalBody').innerHTML=
+    '<div class="form-row cols-2">'+
+      '<div class="fg"><span class="fl">Type</span><select class="fi" id="d_type"><option'+(d.clientType==='Client'?' selected':'')+'>Client</option><option'+(d.clientType==='Prospect'?' selected':'')+'>Prospect</option></select></div>'+
+      '<div class="fg"><span class="fl">Nom du compte</span><input class="fi" id="d_account" value="'+esc(d.account||'')+'" placeholder="Soci\u00e9t\u00e9 ABC"></div>'+
+      '<div class="fg"><span class="fl">Email</span><input class="fi" type="email" id="d_email" value="'+esc(d.email||'')+'" placeholder="contact@societe.com"></div>'+
+      '<div class="fg"><span class="fl">Net Rev. estim\u00e9 (\xA3)</span><input class="fi" type="number" id="d_rev" value="'+(d.rev||'')+'" min="0" step="100"></div>'+
+      '<div class="fg"><span class="fl">\u00c9tape</span><select class="fi" id="d_stage">'+['Lead','Opportunity','Negotiating','Client','Lost'].map(function(s){return'<option'+(d.stage===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select></div>'+
+      '<div class="fg"><span class="fl">Probabilit\u00e9 (%)</span><input class="fi" type="number" id="d_proba" value="'+(d.proba||25)+'" min="0" max="100"></div>'+
+      '<div class="fg"><span class="fl">Devise vente</span><input class="fi" type="text" id="d_sell" value="'+(d.sellCcy||'EUR')+'" placeholder="EUR" maxlength="6"></div>'+
+      '<div class="fg"><span class="fl">Devise achat</span><input class="fi" type="text" id="d_buy" value="'+(d.buyCcy||'GBP')+'" placeholder="GBP" maxlength="6"></div>'+
+      '<div class="fg"><span class="fl">Volume FX estim\u00e9 (\xA3)</span><input class="fi" type="number" id="d_fxvol" value="'+(d.fxVol||'')+'" min="0" step="1000"></div>'+
+      
+      '<div class="fg"><span class="fl">Prochain follow-up</span><input class="fi" type="date" id="d_followup" value="'+(d.followup||'')+'"></div>'+
+    '</div>'+
+    '<div class="fg" style="margin-bottom:10px;"><span class="fl">Commentaire</span><textarea class="fi" id="d_comment">'+esc(d.comment||'')+'</textarea></div>'+
+    '<button class="btn-save" style="width:100%;" onclick="saveDeal(\''+repKey+'\','+(isEdit?editIdx:-1)+')">Enregistrer</button>';
+  document.getElementById('modalOverlay').classList.add('open');
+}
+async function saveDeal(repKey,editIdx){
+  var existing=editIdx>=0?(deals[repKey]||[])[editIdx]:null;
+  var deal={
+    _id:existing?existing._id:null,
+    clientType:document.getElementById('d_type').value,
+    account:document.getElementById('d_account').value.trim()||'Sans nom',
+    email:document.getElementById('d_email').value.trim(),
+    rev:parseFloat(document.getElementById('d_rev').value)||0,
+    stage:document.getElementById('d_stage').value,
+    proba:parseInt(document.getElementById('d_proba').value)||0,
+    sellCcy:document.getElementById('d_sell').value,
+    buyCcy:document.getElementById('d_buy').value,
+    fxVol:parseFloat(document.getElementById('d_fxvol').value)||0,
+    closing:'',
+    followup:document.getElementById('d_followup').value,
+    comment:document.getElementById('d_comment').value.trim()
+  };
+  showLoading('Sauvegarde...');
+  var newId;
+  try { newId=await saveDealToDB(repKey,deal); }
+  catch(e){ hideLoading(); alert('Erreur de sauvegarde: '+e.message); return; }
+  if(newId)deal._id=newId;
+  if(repKey==='manager'){
+    if(!mgrDeals)mgrDeals=[];
+    if(editIdx>=0)mgrDeals[editIdx]=deal;
+    else mgrDeals.push(deal);
+  } else {
+    if(!deals[repKey])deals[repKey]=[];
+    if(editIdx>=0)deals[repKey][editIdx]=deal;
+    else deals[repKey].push(deal);
+  }
+  hideLoading();
+  closeModal();
+  showSection(repKey==='manager'?'team-pipe':(currentSection==='team-pipe'?'team-pipe':'pipe'));
+}
+function editDealAt(repKey,idx){openDealModal(repKey,idx);}
+async function delDealAt(repKey,idx){if(confirm('Supprimer ce deal ?')){var d=(deals[repKey]||[])[idx];if(d&&d._id){showLoading('Suppression...');await deleteDealFromDB(d._id);hideLoading();}deals[repKey].splice(idx,1);showSection('pipe');}}
+function closeModal(){document.getElementById('modalOverlay').classList.remove('open');}
+
+// ═══════════════════════════════════════════════════════════════
+// TEAM PIPE (MANAGER)
+// ═══════════════════════════════════════════════════════════════
+function renderTeamPipe(){
+  var STAGES=['Lead','Opportunity','Negotiating','Client','Lost'];
+  var stageColors={'Lead':'#EEF2FF','Opportunity':'#FFF7ED','Negotiating':'#FAEEDA','Client':'#EAF3DE','Lost':'#FCEBEB'};
+  var stageText={'Lead':'#4338CA','Opportunity':'#C2410C','Negotiating':'#92400E','Client':'#166534','Lost':'#A32D2D'};
+
+  // Collect all deals from all reps + manager
+  var allDeals=[];
+  REPS.forEach(function(rep){
+    (deals[rep.key]||[]).forEach(function(d,i){
+      allDeals.push(Object.assign({},d,{_rep:rep.name,_repKey:rep.key,_repAv:rep.av,_repInit:rep.init,_idx:i}));
+    });
+  });
+  (mgrDeals||[]).forEach(function(d,i){
+    allDeals.push(Object.assign({},d,{_rep:'Charlotte',_repKey:'manager',_repAv:'av-m',_repInit:'CH',_idx:i}));
+  });
+
+  // Filters
+  var filterStage=window._pipeFilterStage||'all';
+  var filterRep=window._pipeFilterRep||'all';
+  var sortBy=window._pipeSortBy||'rev';
+
+  var filtered=allDeals.filter(function(d){
+    if(filterStage!=='all'&&d.stage!==filterStage)return false;
+    if(filterRep!=='all'&&d._repKey!==filterRep)return false;
+    return true;
+  });
+  filtered.sort(function(a,b){
+    if(sortBy==='rev')return (b.rev||0)-(a.rev||0);
+    if(sortBy==='proba')return (b.proba||0)-(a.proba||0);
+    if(sortBy==='closing')return (a.closingDate||'').localeCompare(b.closingDate||'');
+    return 0;
+  });
+
+  // Stats by stage
+  var statsHtml='<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:1.25rem;">';
+  STAGES.forEach(function(stage){
+    var stageDeals=allDeals.filter(function(d){return d.stage===stage;});
+    var stageRev=stageDeals.reduce(function(s,d){return s+(d.rev||0);},0);
+    statsHtml+='<div style="background:'+stageColors[stage]+';border-radius:10px;padding:10px 12px;cursor:pointer;" onclick="window._pipeFilterStage=window._pipeFilterStage===\''+stage+'\'?\'all\':\''+stage+'\';showSection(\'team-pipe\')">';
+    statsHtml+='<div style="font-size:10px;color:'+stageText[stage]+';font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;">'+stage+'</div>';
+    statsHtml+='<div style="font-size:16px;font-weight:700;font-family:var(--font-mono);color:'+stageText[stage]+';">'+fmtGBP(stageRev)+'</div>';
+    statsHtml+='<div style="font-size:11px;color:'+stageText[stage]+';opacity:.8;">'+stageDeals.length+' deal'+(stageDeals.length!==1?'s':'')+'</div>';
+    if(filterStage===stage)statsHtml+='<div style="font-size:9px;margin-top:4px;font-weight:600;color:'+stageText[stage]+';text-decoration:underline;">Filtré ↑</div>';
+    statsHtml+='</div>';
+  });
+  statsHtml+='</div>';
+
+  // Filter bar
+  var repOpts='<option value="all">Tous</option>'+
+    [{key:'manager',name:'Charlotte'}].concat(REPS).map(function(r){return'<option value="'+r.key+'"'+(filterRep===r.key?' selected':'')+'>'+r.name+'</option>';}).join('');
+  var stageOpts='<option value="all">Tous</option>'+STAGES.map(function(s){return'<option value="'+s+'"'+(filterStage===s?' selected':'')+'>'+s+'</option>';}).join('');
+
+  var filterBar='<div style="display:flex;gap:10px;align-items:center;margin-bottom:1rem;flex-wrap:wrap;padding:10px 14px;background:var(--color-background-secondary);border-radius:10px;">';
+  filterBar+='<div style="display:flex;align-items:center;gap:6px;font-size:12px;"><span style="color:var(--color-text-secondary);">Commercial</span><select style="font-size:12px;padding:4px 8px;border:0.5px solid var(--color-border-secondary);border-radius:6px;background:var(--color-background-primary);font-family:var(--font);" onchange="window._pipeFilterRep=this.value;showSection(\'team-pipe\')">'+repOpts+'</select></div>';
+  filterBar+='<div style="display:flex;align-items:center;gap:6px;font-size:12px;"><span style="color:var(--color-text-secondary);">Étape</span><select style="font-size:12px;padding:4px 8px;border:0.5px solid var(--color-border-secondary);border-radius:6px;background:var(--color-background-primary);font-family:var(--font);" onchange="window._pipeFilterStage=this.value;showSection(\'team-pipe\')">'+stageOpts+'</select></div>';
+  filterBar+='<div style="display:flex;align-items:center;gap:6px;font-size:12px;"><span style="color:var(--color-text-secondary);">Trier par</span><select style="font-size:12px;padding:4px 8px;border:0.5px solid var(--color-border-secondary);border-radius:6px;background:var(--color-background-primary);font-family:var(--font);" onchange="window._pipeSortBy=this.value;showSection(\'team-pipe\')"><option value="rev">Rev. estimé</option><option value="proba">Probabilité</option><option value="closing">Date closing</option></select></div>';
+  filterBar+='<div style="margin-left:auto;font-size:11px;color:var(--color-text-tertiary);">'+filtered.length+' deal'+(filtered.length!==1?'s':'')+' affichés sur '+allDeals.length+'</div>';
+  if(filterStage!=='all'||filterRep!=='all') filterBar+='<button class="btn-sm" onclick="window._pipeFilterStage=\'all\';window._pipeFilterRep=\'all\';showSection(\'team-pipe\')">Réinitialiser</button>';
+  filterBar+='</div>';
+
+  // Table
+  var tbody='';
+  if(!filtered.length){
+    tbody='<tr><td colspan="9" style="text-align:center;padding:2rem;color:var(--color-text-tertiary);">Aucun deal pour ces filtres.</td></tr>';
+  } else {
+    filtered.forEach(function(d){
+      var STAGES2=['Lead','Opportunity','Negotiating','Client','Lost'];
+      var stageOpts2=STAGES2.map(function(s){return'<option value="'+s+'"'+(d.stage===s?' selected':'')+'>'+s+'</option>';}).join('');
+      tbody+='<tr>';
+      tbody+='<td><div class="av '+d._repAv+'" style="width:22px;height:22px;font-size:9px;display:inline-flex;margin-right:4px;">'+d._repInit+'</div>'+d._rep+'</td>';
+      tbody+='<td><div style="font-weight:500;">'+esc(d.account||'')+'</div>'+(d.email?'<div style="font-size:10px;color:var(--color-text-tertiary);display:flex;align-items:center;gap:4px;">'+esc(d.email)+'<button onclick="copyEmail(this)" data-email="'+esc(d.email)+'" style="font-size:9px;padding:1px 4px;border:0.5px solid var(--color-border-secondary);border-radius:4px;background:transparent;cursor:pointer;">&#128203;</button></div>':'')+'</td>';
+      tbody+='<td class="mono" style="font-weight:500;">'+fmtGBP(d.rev||0)+'</td>';
+      tbody+='<td>'+(d.sellCcy||'—')+' / '+(d.buyCcy||'—')+'</td>';
+      tbody+='<td><select style="font-size:11px;padding:3px 6px;border:0.5px solid var(--color-border-secondary);border-radius:6px;background:'+stageColors[d.stage||'Lead']+';color:'+stageText[d.stage||'Lead']+';font-family:var(--font);cursor:pointer;font-weight:500;" onchange="updateDealStage(\''+d._repKey+'\','+d._idx+',this.value)">'+stageOpts2+'</select></td>';
+      tbody+='<td class="mono">'+d.proba+'%</td>';
+      tbody+='<td style="font-size:11px;">'+(d.closingDate||'—')+'</td>';
+      tbody+='<td style="font-size:11px;color:var(--color-text-tertiary);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+(d.comment?esc(d.comment):'—')+'</td>';
+      tbody+='<td style="white-space:nowrap;">'+
+        '<button class="btn-sm" onclick="openDealModal(\''+d._repKey+'\','+d._idx+')" style="margin-right:4px;">Edit</button>'+
+        '<button class="btn-sm del" onclick="confirmDelDeal(\''+d._repKey+'\','+d._idx+')">\u2715</button>'+
+      '</td>';
+      tbody+='</tr>';
+    });
+  }
+
+  var totalFiltered=filtered.reduce(function(s,d){return s+(d.rev||0);},0);
+  var weightedProba=filtered.length?Math.round(filtered.reduce(function(s,d){return s+(d.rev||0)*(d.proba||0)/100;},0)):0;
+
+  return '<div class="ph">'+backBtn()+'<div><div class="ph-title">Pipe \u00e9quipe</div><div class="ph-sub">Vision compl\u00e8te \u2014 FY 2026-27</div></div>'+
+    '<div style="display:flex;gap:8px;align-items:center;">'+
+    '<button class="btn-save" onclick="openMgrDealModalTeam()">+ Nouveau deal</button>'+
+    '<button onclick="copyAllEmails(\'team-pipe\')" style="padding:7px 14px;font-size:12px;font-weight:500;border:1.5px solid #6aaec8;border-radius:8px;background:#fff;color:#4a8fab;cursor:pointer;font-family:var(--font);display:flex;align-items:center;gap:5px;">&#128203; Copier les emails</button>'+
+    '</div></div>'+
+    statsHtml+filterBar+
+    '<div style="display:flex;gap:10px;margin-bottom:1rem;flex-wrap:wrap;">'+
+      '<div class="kpi" style="flex:1;"><div class="kpi-lbl">Volume filtr\u00e9</div><div class="kpi-val">'+fmtGBP(totalFiltered)+'</div></div>'+
+      '<div class="kpi" style="flex:1;"><div class="kpi-lbl">Revenu pondéré (proba)</div><div class="kpi-val">'+fmtGBP(weightedProba)+'</div></div>'+
+      '<div class="kpi" style="flex:1;"><div class="kpi-lbl">Deals affichés</div><div class="kpi-val">'+filtered.length+'</div></div>'+
+    '</div>'+
+    '<div class="card" style="overflow-x:auto;">'+
+      '<table class="tbl">'+
+        '<thead><tr><th>Commercial</th><th>Compte</th><th>Rev. estim.</th><th>Devises</th><th>Étape</th><th>Proba</th><th>Closing</th><th>Commentaire</th><th></th></tr></thead>'+
+        '<tbody>'+tbody+'</tbody>'+
+      '</table>'+
+    '</div>';
+}
+
+function renderWeekly(){
+  var today=new Date();
+  if(today<fiscalStart){
+    return '<div class="ph">'+backBtn()+'<div><div class="ph-title">Weekly Manager</div></div></div>'+
+      '<div class="card" style="text-align:center;padding:3rem;">'+
+        '<div style="font-size:48px;margin-bottom:1rem;">📅</div>'+
+        '<div style="font-size:18px;font-weight:600;color:var(--ebury-blue-d);margin-bottom:8px;">Ann\u00e9e fiscale : d\u00e9marrage le 1er mai 2026</div>'+
+        '<div style="font-size:13px;color:var(--color-text-tertiary);">La saisie hebdomadaire sera disponible \u00e0 partir du lundi 4 mai 2026.</div>'+
+        '<div style="margin-top:1rem;font-size:12px;color:var(--color-text-tertiary);background:var(--color-background-secondary);border-radius:8px;padding:10px 16px;display:inline-block;">J-'+(Math.ceil((fiscalStart-today)/(1000*60*60*24)))+' jours</div>'+
+      '</div>';
+  }
+  var w=weeklyData;
+  var today=new Date();
+  var dayOfWeek=today.getDay();
+  var mondayOffset=dayOfWeek===0?-6:1-dayOfWeek;
+  var monday=new Date(today);monday.setDate(today.getDate()+mondayOffset);
+  var friday=new Date(monday);friday.setDate(monday.getDate()+4);
+  var monStr=weekKey(monday);
+  var friStr=weekKey(friday);
+  var monLabel=monday.toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
+  var friLabel=friday.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+
+  var weekDeals=[];
+  REPS.forEach(function(rep){
+    (deals[rep.key]||[]).forEach(function(d){
+      if(d.closingDate&&d.closingDate>=monStr&&d.closingDate<=friStr){
+        weekDeals.push({account:d.account,rev:d.rev,stage:d.stage,proba:d.proba,closingDate:d.closingDate,comment:d.comment,repName:rep.name,repAv:rep.av,repInit:rep.init});
+      }
+    });
+  });
+  (mgrDeals||[]).forEach(function(d){
+    if(d.closingDate&&d.closingDate>=monStr&&d.closingDate<=friStr){
+      weekDeals.push({account:d.account,rev:d.rev,stage:d.stage,proba:d.proba,closingDate:d.closingDate,comment:d.comment,repName:'Manager',repAv:'av-m',repInit:'M'});
+    }
+  });
+
+  var dealRows=weekDeals.length?weekDeals.map(function(d){
+    return '<tr><td><div class="av '+d.repAv+'" style="width:22px;height:22px;font-size:9px;display:inline-flex;margin-right:5px;">'+d.repInit+'</div>'+d.repName+'</td>'+
+      '<td><strong>'+esc(d.account)+'</strong></td>'+
+      '<td class="mono">'+fmtGBP(d.rev)+'</td>'+
+      '<td><span class="pill '+stageClass(d.stage)+'">'+d.stage+'</span></td>'+
+      '<td class="mono">'+d.proba+'%</td>'+
+      '<td>'+d.closingDate+'</td>'+
+      '<td style="font-size:10px;color:var(--color-text-tertiary);">'+(d.comment?esc(d.comment).substring(0,40):'\u2014')+'</td></tr>';
+  }).join(''):'<tr><td colspan="7" style="text-align:center;color:var(--color-text-tertiary);padding:1rem;">Aucun deal pr\u00e9vu pour fermeture cette semaine.</td></tr>';
+
+  var itemRows=w.items&&w.items.length?w.items.map(function(it,i){
+    var pColor=it.prio==='Urgent'?'var(--red)':it.prio==='Important'?'var(--amber)':'var(--green)';
+    return '<div style="display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:.5px solid var(--color-border-tertiary);">'+
+      '<div style="width:7px;height:7px;border-radius:50%;background:'+pColor+';margin-top:4px;flex-shrink:0;"></div>'+
+      '<div style="flex:1;"><div style="font-size:13px;font-weight:500;">'+esc(it.title)+'<span style="font-size:10px;background:var(--color-background-secondary);color:var(--color-text-secondary);padding:1px 6px;border-radius:8px;margin-left:6px;">'+esc(it.rep)+'</span></div>'+
+      (it.notes?'<div style="font-size:11px;color:var(--color-text-secondary);margin-top:2px;">'+esc(it.notes)+'</div>':'')+
+      '</div><button class="btn-sm del" onclick="delWkItem('+i+')">&#x2715;</button></div>';
+  }).join(''):'<div style="color:var(--color-text-tertiary);font-size:12px;padding:1rem 0;">Aucun sujet \u2014 cliquez + Sujet.</div>';
+
+  return '<div class="ph">'+backBtn()+'<div><div class="ph-title">Weekly Manager</div><div class="ph-sub">'+monLabel+' au '+friLabel+'</div></div><button class="btn-save" onclick="openWkModal()">+ Sujet</button></div>'+
+    '<div class="grid-2">'+
+      '<div class="card">'+
+        '<div class="card-title">KPIs semaine \u00e9quipe</div>'+
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">'+
+          '<div class="fg"><span class="fl">Nb apps back</span><input class="fi" type="number" id="wk_apps_back" value="'+(w.appsBack||0)+'" onblur="saveWkNum(\'appsBack\',this.value)"></div>'+
+          '<div class="fg"><span class="fl">Ouvertures comptes</span><input class="fi" type="number" id="wk_openings" value="'+(w.accountOpenings||0)+'" onblur="saveWkNum(\'accountOpenings\',this.value)"></div>'+
+          '<div class="fg"><span class="fl">Nb de FT</span><input class="fi" type="number" id="wk_ft" value="'+(w.ftCount||0)+'" onblur="saveWkNum(\'ftCount\',this.value)"></div>'+
+          '<div class="fg"><span class="fl">RDV pr\u00e9vus</span><input class="fi" type="number" id="wk_rdv" value="'+(w.rdvCount||0)+'" onblur="saveWkNum(\'rdvCount\',this.value)"></div>'+
+          '<div class="fg" style="grid-column:1/-1;"><span class="fl">Revenu \u00e9quipe (\xA3)</span><input class="fi" type="number" id="wk_rev" value="'+(w.teamRevenue||0)+'" onblur="saveWkNum(\'teamRevenue\',this.value)"></div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="card">'+
+        '<div class="card-title">Clients &gt;5k\xA3 cette semaine</div>'+
+        '<textarea class="fi" style="width:100%;min-height:80px;" id="wk_big_clients" onblur="saveWkField(\'bigClients\')">'+(w.bigClients||'')+'</textarea>'+
+        '<div class="card-title" style="margin-top:12px;">Sujets de la semaine</div>'+
+        itemRows+
+      '</div>'+
+    '</div>'+
+    '<div class="card">'+
+      '<div class="card-title">Deals pr\u00e9vus cette semaine \u2014 closing du '+monLabel+' au '+friLabel+'</div>'+
+      '<div style="overflow-x:auto;"><table class="tbl"><thead><tr><th>Commercial</th><th>Compte</th><th>Rev. estim\u00e9</th><th>\u00c9tape</th><th>Proba</th><th>Closing</th><th>Commentaire</th></tr></thead><tbody>'+dealRows+'</tbody></table></div>'+
+    '</div>';
+}
+
+function getMonthlyRecapContent(rep, m, MLABELS){
+  var weeks=getWeeksInMonth(m);
+  var tgt=(weeklyTargets[rep]||{})[m]||{};
+  var KPIS=[
+    {key:'rev',label:'Net Revenue',isMoney:true},
+    {key:'apps',label:'Apps soumises',isMoney:false},
+    {key:'clients',label:'Clients sign\u00e9s',isMoney:false},
+    {key:'meeting',label:'Meeting / RDV',isMoney:false},
+    {key:'opportunity',label:'Opportunity',isMoney:false}
+  ];
+  var kpiRows=KPIS.map(function(k){
+    var real=sumWeeks(rep,weeks,k.key);
+    var t=tgt[k.key]||0;
+    var p=t>0?Math.round(real/t*100):0;
+    var badgeCls=p>=75?'ok':p>=50?'warn':'danger';
+    var realStr=k.isMoney?fmtGBP(real):real;
+    var tgtStr=k.isMoney?(t?fmtGBP(t):'\u2014'):(t||'\u2014');
+    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:.5px solid var(--color-border-tertiary);">'+
+      '<span style="font-size:12px;color:var(--color-text-secondary);">'+k.label+'</span>'+
+      '<span style="display:flex;align-items:center;gap:8px;">'+
+        '<span style="font-size:13px;font-weight:500;font-family:var(--font-mono);">'+realStr+'</span>'+
+        '<span style="font-size:11px;color:var(--color-text-tertiary);">/ '+tgtStr+'</span>'+
+        (t?'<span class="kpi-badge '+badgeCls+'">'+p+'%</span>':'<span style="font-size:10px;color:var(--color-text-tertiary);">\u2014</span>')+
+      '</span>'+
+    '</div>';
+  }).join('');
+
+  var saved=recapData[(rep||'')+'_'+m]||{};
+  function ta(id,label,placeholder,color){
+    var col=color?'color:'+color+';':'';
+    return '<div class="fg" style="margin-bottom:12px;"><span class="fl" style="font-size:11px;font-weight:600;'+col+'">'+label+'</span>'+
+      '<textarea class="fi" style="width:100%;min-height:70px;" id="'+id+'" onblur="saveMonthlyRecapField(\''+rep+'\',\''+m+'\',\''+id+'\')" placeholder="'+placeholder+'">'+esc(saved[id]||'')+'</textarea></div>';
+  }
+
+  return '<div class="card" style="margin-bottom:1rem;">'+
+      '<div class="card-title">KPIs du mois</div>'+kpiRows+'</div>'+
+    '<div class="card" style="margin-bottom:1rem;">'+
+      '<div class="card-title">Activit\u00e9 du mois</div>'+
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">'+
+        '<div class="kpi"><div class="kpi-lbl">Apps ouverture compte</div><input class="fi" type="number" id="r_app_open" style="margin-top:4px;" value="'+(saved.r_app_open||'')+'" onblur="saveMonthlyRecapField(\''+rep+'\',\''+m+'\',\'r_app_open\')"></div>'+
+        '<div class="kpi"><div class="kpi-lbl">FT (rev)</div><input class="fi" type="number" id="r_ft" style="margin-top:4px;" value="'+(saved.r_ft||'')+'" onblur="saveMonthlyRecapField(\''+rep+'\',\''+m+'\',\'r_ft\')"></div>'+
+        '<div class="kpi"><div class="kpi-lbl">RDV book\u00e9s SF</div><input class="fi" type="number" id="r_rdv" style="margin-top:4px;" value="'+(saved.r_rdv||'')+'" onblur="saveMonthlyRecapField(\''+rep+'\',\''+m+'\',\'r_rdv\')"></div>'+
+        '<div class="kpi"><div class="kpi-lbl">Qualif (grade)</div><input class="fi" type="number" id="r_qualif" style="margin-top:4px;" value="'+(saved.r_qualif||'')+'" onblur="saveMonthlyRecapField(\''+rep+'\',\''+m+'\',\'r_qualif\')"></div>'+
+      '</div>'+
+      ta('r_strat','Nouvelles strat\u00e9gies FX travaill\u00e9es','EUR/USD, couverture...','var(--ebury-blue-d)')+
+      ta('r_forecast','Forecast 3 prochains mois SF','Pipeline M+1, M+2, M+3...','var(--ebury-blue-d)')+
+      ta('r_other','Autres sujets (netting, exos, big fish LT...)','Opportunit\u00e9s moyen/long terme...','var(--muted)')+
+    '</div>'+
+    '<div class="card">'+
+      '<div class="card-title">Analyse &amp; r\u00e9trospective</div>'+
+      ta('r_pipe_rotation','Rotation pipe (leads, deals, CT...)','\u00c9volution du pipeline ce mois...','var(--amber)')+
+      ta('r_autoanalysis','Auto-analyse (+ / \u2013)','Points positifs et n\u00e9gatifs du mois...','var(--amber)')+
+      ta('r_obj_perso','Objectifs qualitatifs / personnels','D\u00e9veloppement personnel...','var(--green)')+
+      ta('r_problems','Probl\u00e8mes rencontr\u00e9s &amp; solutions','Obstacles et solutions mises en place...','var(--red)')+
+    '</div>';
+}
+
+function saveMonthlyRecapField(rep, m, fieldId){
+  var key=(rep||'')+'_'+m;
+  if(!recapData[key])recapData[key]={};
+  var el=document.getElementById(fieldId);
+  if(el)recapData[key][fieldId]=el.value;
+  saveRecapToDB(key,recapData[key]);
+}
+
+var selectedMgrMonth=getCurrentMonthKey();
+function renderMonthly(){
+  var FMONTHS=['2026-05','2026-06','2026-07','2026-08','2026-09','2026-10','2026-11','2026-12','2027-01','2027-02','2027-03','2027-04'];
+  var MLABELS={'2026-05':'Mai 26','2026-06':'Juin 26','2026-07':'Juil 26','2026-08':'A\u00fbt 26','2026-09':'Sep 26','2026-10':'Oct 26','2026-11':'Nov 26','2026-12':'D\u00e9c 26','2027-01':'Jan 27','2027-02':'F\u00e9v 27','2027-03':'Mar 27','2027-04':'Avr 27'};
+  var m=selectedMgrMonth;
+
+  var monthBtns=FMONTHS.map(function(mo){
+    return '<button class="q-btn'+(mo===m?' active':'')+'" style="font-size:10px;padding:3px 10px;" onclick="selectedMgrMonth=\''+mo+'\';showSection(\'monthly\')">'+MLABELS[mo]+'</button>';
+  }).join('');
+
+  // Build team table
+  var weeks=getWeeksInMonth(m);
+  var KPIS=[
+    {key:'rev',label:'Net Rev.',isMoney:true},
+    {key:'apps',label:'Apps',isMoney:false},
+    {key:'clients',label:'Clients',isMoney:false},
+    {key:'meeting',label:'Meeting',isMoney:false},
+    {key:'opportunity',label:'Opport.',isMoney:false}
+  ];
+  function getRepReal(repKey,kpi){ return sumWeeks(repKey,weeks,kpi); }
+  function getRepTgt(repKey,kpi){ return ((weeklyTargets[repKey]||{})[m]||{})[kpi]||0; }
+
+  var teamVals={};var teamTgts={};
+  KPIS.forEach(function(k){
+    teamVals[k.key]=REPS.reduce(function(s,r){return s+getRepReal(r.key,k.key);},0);
+    teamTgts[k.key]=REPS.reduce(function(s,r){return s+getRepTgt(r.key,k.key);},0);
+  });
+
+  var rows='';
+  var tp=teamTgts.rev>0?Math.round(teamVals.rev/teamTgts.rev*100):0;
+  rows+='<tr style="background:var(--color-background-secondary);font-weight:600;"><td>\u00c9quipe</td>';
+  rows+='<td class="mono">'+fmtGBP(teamVals.rev)+'</td><td class="mono">'+(teamTgts.rev?fmtGBP(teamTgts.rev):'\u2014')+'</td><td>'+badge(tp)+'</td>';
+  KPIS.slice(1).forEach(function(k){rows+='<td>'+teamVals[k.key]+'</td>';});
+  rows+='</tr>';
+
+  REPS.forEach(function(rep){
+    var rv=getRepReal(rep.key,'rev');var rt=getRepTgt(rep.key,'rev');
+    var rp=rt>0?Math.round(rv/rt*100):0;
+    rows+='<tr><td><div class="av '+rep.av+'" style="width:22px;height:22px;font-size:9px;display:inline-flex;margin-right:5px;">'+rep.init+'</div>'+rep.name+'</td>';
+    rows+='<td class="mono">'+fmtGBP(rv)+'</td><td class="mono">'+(rt?fmtGBP(rt):'\u2014')+'</td><td>'+badge(rp)+'</td>';
+    KPIS.slice(1).forEach(function(k){rows+='<td>'+getRepReal(rep.key,k.key)+'</td>';});
+    rows+='</tr>';
+  });
+
+  // Active rep tab for recap
+  var activeRecapRep=window._mgrRecapRep||'samuel';
+  var recapRepTabs=REPS.map(function(r){return '<button class="q-btn'+(activeRecapRep===r.key?' active':'')+'" onclick="window._mgrRecapRep=\''+r.key+'\';showSection(\'monthly\')">'+r.name+'</button>';}). join('');
+
+  return '<div class="ph">'+backBtn()+'<div><div class="ph-title">R\u00e9cap mensuel</div><div class="ph-sub">\u00c9quipe \u2014 '+(MLABELS[m]||m)+'</div></div></div>'+
+    '<div class="card" style="margin-bottom:1rem;">'+
+      '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:14px;">'+monthBtns+'</div>'+
+      '<div style="overflow-x:auto;"><table class="tbl">'+
+        '<thead><tr><th>Commercial</th><th>Net Rev.</th><th>Target</th><th>Att.</th>'+KPIS.slice(1).map(function(k){return'<th>'+k.label+'</th>';}).join('')+'</tr></thead>'+
+        '<tbody>'+rows+'</tbody>'+
+      '</table></div>'+
+    '</div>'+
+    '<div class="card" style="margin-bottom:1rem;">'+
+      '<div class="card-title">R\u00e9cap d\u00e9taill\u00e9 par commercial</div>'+
+      '<div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;">'+recapRepTabs+'</div>'+
+      getMonthlyRecapContent(activeRecapRep,m,MLABELS)+
+    '</div>';
+}
+
+function saveRecap(){
+  var m=document.getElementById('monthRecapSel').value;
+  recapData[m]={done:document.getElementById('r_done').value,plan:document.getElementById('r_plan').value,blockers:document.getElementById('r_blockers').value,improve:document.getElementById('r_improve').value};
+  saveRecapToDB(m,recapData[m]).then(function(){alert('R\u00e9cap sauvegard\u00e9 \u2713');});
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MGR PIPE
+// ═══════════════════════════════════════════════════════════════
+function renderMgrPipeQuick(){
+  var quick=mgrDeals.slice(0,3);
+  if(!quick.length)return'<div style="color:var(--hint);font-size:12px;padding:0.5rem 0;">Aucun deal manager.</div>';
+  return quick.map(function(d){return'<div class="lb-row"><div class="lb-info"><div class="lb-name">'+esc(d.account)+'</div><div class="lb-sub"><span class="pill '+stageClass(d.stage)+'" style="margin-right:4px;">'+d.stage+'</span>'+d.proba+'%</div></div><div class="lb-amt">'+fmtGBP(d.rev)+'</div></div>';}).join('');
+}
+function renderMgrPipe(){
+  var open=mgrDeals.filter(function(d){return d.stage!=='Gagn\u00e9'&&d.stage!=='Perdu';});
+  var wonRev=mgrDeals.filter(function(d){return d.stage==='Gagn\u00e9';}).reduce(function(s,d){return s+d.rev;},0);
+  var weighted=open.reduce(function(s,d){return s+(d.rev*(d.proba/100));},0);
+  var tbody='';
+  if(!mgrDeals.length){tbody='<tr><td colspan="9" style="text-align:center;color:var(--hint);padding:2rem;">Aucun deal</td></tr>';}
+  else{mgrDeals.forEach(function(d,i){
+    var row='<tr>';
+    row+='<td><strong>'+esc(d.account)+'</strong>'+(d.email?'<div style="display:flex;align-items:center;gap:4px;"><span style="font-size:10px;color:var(--hint);">'+esc(d.email)+'</span><button onclick="copyEmail(this)" data-email="'+esc(d.email)+'" style="font-size:9px;padding:1px 4px;border:0.5px solid var(--color-border-secondary);border-radius:4px;background:transparent;cursor:pointer;">&#128203;</button></div>':'')+'</td>';
+    row+='<td class="mono">'+fmtGBP(d.rev)+'</td>';
+    row+='<td><span class="pill '+stageClass(d.stage)+'">'+d.stage+'</span></td>';
+    row+='<td class="mono">'+d.proba+'%</td>';
+    row+='<td style="font-size:11px;">'+(d.sellCcy||'\u2014')+' / '+(d.buyCcy||'\u2014')+'</td>';
+    row+='<td class="mono" style="font-size:11px;">'+(d.fxVol?'\xa3'+Number(d.fxVol).toLocaleString():'\u2014')+'</td>';
+    row+='<td style="font-size:11px;">'+(d.closing||'\u2014')+'</td>';
+    row+='<td style="font-size:11px;color:var(--muted);">'+(d.comment?esc(d.comment).substring(0,30)+(d.comment.length>30?'\u2026':''):'\u2014')+'</td>';
+    row+='<td style="display:flex;gap:4px;"><button class="btn-sm" onclick="editMgrDeal('+i+')">Edit</button><button class="btn-sm del" onclick="delMgrDeal('+i+')">&#x2715;</button></td>';
+    row+='</tr>';
+    tbody+=row;
+  });}
+  return '<div class="ph">'+backBtn()+'<div><div class="ph-title">Mon pipe \u2014 Manager</div><div class="ph-sub">Confidentiel \u2014 non visible par l\u2019\u00e9quipe</div></div>'+
+    '<div style="display:flex;flex-direction:column;gap:8px;min-width:168px;">'+
+    '<button class="btn-save" onclick="openMgrDealModal()" style="width:100%;">+ Nouveau deal</button>'+
+    '<button onclick="copyAllEmails(\'mgrpipe\')" style="width:100%;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 14px;font-size:12px;font-weight:500;border:1.5px solid #6aaec8;border-radius:8px;background:#fff;color:#4a8fab;cursor:pointer;font-family:var(--font);">&#128203; Copier les emails</button>'+
+    '</div></div>'+
+    '<div class="grid-3"><div class="kpi"><div class="kpi-lbl">Deals actifs</div><div class="kpi-val">'+open.length+'</div></div>'+
+    '<div class="kpi"><div class="kpi-lbl">Pipe pond\u00e9r\u00e9</div><div class="kpi-val">'+fmtGBP(weighted)+'</div></div>'+
+    '<div class="kpi"><div class="kpi-lbl">Gagn\u00e9 YTD</div><div class="kpi-val">'+fmtGBP(wonRev)+'</div></div></div>'+
+    '<div class="card"><div style="overflow-x:auto;"><table class="tbl"><thead><tr><th>Compte</th><th>Rev.</th><th>\u00c9tape</th><th>Proba</th><th>Devises</th><th>Vol. FX</th><th>Closing</th><th>Commentaire</th><th></th></tr></thead><tbody>'+tbody+'</tbody></table></div>'+
+    '<button class="btn-add" onclick="openMgrDealModal()">+ Ajouter</button></div>';
+}
+function copyAllEmails(source){
+  var emails=[];
+  if(source==='pipe'){
+    var rep=currentRep;
+    (deals[rep]||[]).forEach(function(d){if(d.email)emails.push(d.email);});
+  } else if(source==='mgrpipe'){
+    (mgrDeals||[]).forEach(function(d){if(d.email)emails.push(d.email);});
+  } else if(source==='team-pipe'){
+    REPS.forEach(function(r){(deals[r.key]||[]).forEach(function(d){if(d.email)emails.push(d.email);});});
+    (mgrDeals||[]).forEach(function(d){if(d.email)emails.push(d.email);});
+  }
+  emails=[...new Set(emails)]; // deduplicate
+  if(!emails.length){alert('Aucun email dans cette vue.');return;}
+  var txt=emails.join('; ');
+  navigator.clipboard.writeText(txt).then(function(){
+    var btn=document.querySelector('[onclick*="copyAllEmails"]');
+    if(btn){var orig=btn.innerHTML;btn.innerHTML='&#10003; '+emails.length+' emails copiés';btn.style.background='#EAF3DE';btn.style.color='#3B6D11';setTimeout(function(){btn.innerHTML=orig;btn.style.background='';btn.style.color='';},2000);}
+  }).catch(function(){
+    var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);
+    alert(emails.length+' emails copiés.');
+  });
+}
+
+function openMgrDealModal(editIdx){
+  var isEdit=editIdx!==undefined&&editIdx>=0;
+  var d=isEdit?mgrDeals[editIdx]:{};
+  document.getElementById('modalTitle').textContent=isEdit?'Modifier le deal manager':'Nouveau deal \u2014 Manager';
+  document.getElementById('modalBody').innerHTML=
+    '<div class="form-row cols-2">'+
+      '<div class="fg"><span class="fl">Compte</span><input class="fi" id="md_account" value="'+esc(d.account||'')+'" placeholder="Soci\u00e9t\u00e9"></div>'+
+      '<div class="fg"><span class="fl">Email</span><input class="fi" type="email" id="md_email" value="'+esc(d.email||'')+'"></div>'+
+      '<div class="fg"><span class="fl">Net Rev. (\xA3)</span><input class="fi" type="number" id="md_rev" value="'+(d.rev||'')+'" min="0" step="100"></div>'+
+      '<div class="fg"><span class="fl">\u00c9tape</span><select class="fi" id="md_stage">'+['Lead','Opportunity','Negotiating','Client','Lost'].map(function(s){return'<option'+(d.stage===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select></div>'+
+      '<div class="fg"><span class="fl">Proba (%)</span><input class="fi" type="number" id="md_proba" value="'+(d.proba||25)+'" min="0" max="100"></div>'+
+      '<div class="fg"><span class="fl">Devise vente</span><select class="fi" id="md_sell">'+CURRENCIES.map(function(c){return'<option'+(d.sellCcy===c?' selected':'')+'>'+c+'</option>';}).join('')+'</select></div>'+
+      '<div class="fg"><span class="fl">Devise achat</span><select class="fi" id="md_buy">'+CURRENCIES.map(function(c){return'<option'+(d.buyCcy===c?' selected':'')+'>'+c+'</option>';}).join('')+'</select></div>'+
+      '<div class="fg"><span class="fl">Vol. FX (\xA3)</span><input class="fi" type="number" id="md_fxvol" value="'+(d.fxVol||'')+'" min="0" step="1000"></div>'+
+      '<div class="fg"><span class="fl">Closing pr\u00e9vu</span><input class="fi" type="date" id="md_closing" value="'+(d.closing||'')+'"></div>'+
+      '<div class="fg"><span class="fl">Follow-up</span><input class="fi" type="date" id="md_followup" value="'+(d.followup||'')+'"></div>'+
+    '</div>'+
+    '<div class="fg" style="margin-bottom:12px;"><span class="fl">Commentaire</span><textarea class="fi" id="md_comment">'+esc(d.comment||'')+'</textarea></div>'+
+    '<button class="btn-save" style="width:100%;" onclick="saveMgrDeal('+(isEdit?editIdx:-1)+')">Enregistrer</button>';
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function saveMgrDeal(editIdx){
+  var d={account:document.getElementById('md_account').value.trim()||'Sans nom',email:document.getElementById('md_email').value.trim(),rev:parseFloat(document.getElementById('md_rev').value)||0,stage:document.getElementById('md_stage').value,proba:parseInt(document.getElementById('md_proba').value)||0,sellCcy:document.getElementById('md_sell').value,buyCcy:document.getElementById('md_buy').value,fxVol:parseFloat(document.getElementById('md_fxvol').value)||0,closing:document.getElementById('md_closing').value,followup:document.getElementById('md_followup').value,comment:document.getElementById('md_comment').value.trim()};
+  showLoading('Sauvegarde...');
+  saveMgrDealToDB(d).then(function(newId){
+    if(newId)d._id=newId;
+    if(editIdx>=0)mgrDeals[editIdx]=d; else mgrDeals.push(d);
+    hideLoading();
+    var goTo = window._mgrDealFromTeamPipe ? 'team-pipe' : 'mgrpipe';
+    window._mgrDealFromTeamPipe = false;
+    closeModal();showSection(goTo);
+  });
+}
+function editMgrDeal(i){openMgrDealModal(i);}
+async function delMgrDeal(i){if(confirm('Supprimer ?')){var d=mgrDeals[i];if(d&&d._id){showLoading('Suppression...');await deleteMgrDealFromDB(d._id);hideLoading();}mgrDeals.splice(i,1);showSection('mgrpipe');}}
+
+// ═══════════════════════════════════════════════════════════════
+// NOTES (MANAGER)
+// ═══════════════════════════════════════════════════════════════
+function renderNotes(){
+  var cards=REPS.map(function(r){
+    var n=mgrNotes[r.key]||{text:'',risk:''};
+    var riskLabel=n.risk==='perf'?'\u26a0 En difficult\u00e9':n.risk==='risk'?'\ud83d\udd34 Risque d\u00e9part':n.risk==='star'?'\u2b50 \u00c0 promouvoir':'';
+    var noteHtml=n.text?('<div class="note-card"><div class="note-rep">'+r.name+(riskLabel?' \u00b7 '+riskLabel:'')+'</div><div class="note-body">'+esc(n.text)+'</div></div>'):'';
+    return '<div class="card">'+
+      '<div class="card-title">'+r.name+'</div>'+noteHtml+
+      '<textarea class="fi" style="width:100%;margin-bottom:8px;" id="note_'+r.key+'" placeholder="Notes priv\u00e9es...">'+esc(n.text||'')+'</textarea>'+
+      '<div style="display:flex;gap:8px;"><select class="fi" style="flex:1;font-size:11px;" id="risk_'+r.key+'">'+
+        '<option value="">Risque : aucun</option>'+
+        '<option value="perf"'+(n.risk==='perf'?' selected':'')+'>&#x26a0; En difficult\u00e9</option>'+
+        '<option value="risk"'+(n.risk==='risk'?' selected':'')+'>&#x1f534; Risque d\u00e9part</option>'+
+        '<option value="star"'+(n.risk==='star'?' selected':'')+'>&#x2b50; \u00c0 promouvoir</option>'+
+      '</select><button class="btn-save" onclick="saveNote(\''+r.key+'\')">Sauver</button></div>'+
+    '</div>';
+  }).join('');
+
+  // Comparison table
+  var cmpRows=REPS.map(function(r,i){
+    var d=perfData[i][currentQ],t=perfTargets[i][currentQ];
+    var p=pct(d.rev,t.rev);
+    var riskN=mgrNotes[r.key]&&mgrNotes[r.key].risk;
+    var riskStr=riskN==='perf'?'\u26a0 En diff\u00e9':riskN==='risk'?'\ud83d\udd34 D\u00e9part':riskN==='star'?'\u2b50 Top':'—';
+    return'<tr><td><div class="av '+r.av+'" style="width:22px;height:22px;font-size:9px;display:inline-flex;margin-right:6px;">'+r.init+'</div>'+r.name+'</td>'+
+      '<td class="mono">'+fmtGBP(d.rev)+'</td><td>'+badge(p)+'</td>'+
+      '<td>'+d.clients+'/'+t.clients+'</td><td>'+d.apps+'/'+t.apps+'</td>'+
+      '<td>'+fmtGBP(d.pipeline)+'</td><td>'+riskStr+'</td></tr>';
+  }).join('');
+
+  return '<div class="ph">'+backBtn()+'<div><div class="ph-title">Notes priv\u00e9es</div><div class="ph-sub">Confidentiel \u2014 non visible par l\u2019\u00e9quipe</div></div></div>'+
+    '<div class="grid-3">'+cards+'</div>'+
+    '<div class="card" style="border:1px solid #FDE68A;">'+
+      '<div class="card-title" style="color:var(--amber);">Comparaison individuelle \u2014 confidentielle</div>'+
+      '<div style="overflow-x:auto;"><table class="tbl"><thead><tr><th>Commercial</th><th>Net Rev. '+QUARTERS[currentQ].label+'</th><th>vs Cible</th><th>Clients</th><th>Apps</th><th>Pipeline</th><th>Indicateur</th></tr></thead><tbody>'+cmpRows+'</tbody></table></div>'+
+    '</div>';
+}
+function saveNote(key){
+  var t=document.getElementById('note_'+key).value;
+  var r=document.getElementById('risk_'+key).value;
+  mgrNotes[key]={text:t,risk:r};
+  saveNoteToDB(key,t,r);
+  showSection('notes');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ANNUAL TARGET (MANAGER)
+// ═══════════════════════════════════════════════════════════════
+function renderAnnualTarget(){
+  var t=annualTeamTarget;
+  var currentFY=t.fiscal_year||'2026-27';
+  var FISCAL_MONTHS=['2026-05','2026-06','2026-07','2026-08','2026-09','2026-10','2026-11','2026-12','2027-01','2027-02','2027-03','2027-04'];
+  var MLABELS={'2026-05':'Mai 26','2026-06':'Juin 26','2026-07':'Juil 26','2026-08':'A\u00fbt 26','2026-09':'Sep 26','2026-10':'Oct 26','2026-11':'Nov 26','2026-12':'D\u00e9c 26','2027-01':'Jan 27','2027-02':'F\u00e9v 27','2027-03':'Mar 27','2027-04':'Avr 27'};
+
+  // Performance summary
+  var curMonth=getCurrentMonthKey();
+  var mtdWeeks=getWeeksInMonth(curMonth);
+  var fyWeeks=getFiscalWeeks();
+  function allRev(wks){return REPS.reduce(function(s,r){return s+sumWeeks(r.key,wks,'rev');},0)+sumWeeks('manager',wks,'rev');}
+  var mtdRev=allRev(mtdWeeks);
+  var fyRev=allRev(fyWeeks);
+  var fyTgt=t.rev||0;
+  // MTD target = team monthly target for current month
+  var mtdTgt=(teamMonthlyTargets&&teamMonthlyTargets[curMonth])||0;
+  var mtdPct=mtdTgt>0?Math.round(mtdRev/mtdTgt*100):0;
+  var fyPct=fyTgt>0?Math.round(fyRev/fyTgt*100):0;
+  function pColor(p){return p>=75?'var(--green)':p>=50?'var(--amber)':'var(--red)';}
+
+  var perfBanner='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.5rem;">';
+  perfBanner+='<div style="background:var(--ebury-blue-l);border-radius:10px;padding:14px;"><div style="font-size:10px;color:var(--ebury-blue-d);font-weight:600;text-transform:uppercase;margin-bottom:4px;">Rev. MTD</div><div style="font-size:20px;font-weight:700;font-family:var(--font-mono);color:var(--ebury-blue-d);">'+fmtGBP(mtdRev)+'</div></div>';
+  perfBanner+='<div style="background:'+(mtdTgt?'#EAF3DE':'var(--color-background-secondary)')+';border-radius:10px;padding:14px;"><div style="font-size:10px;color:#3B6D11;font-weight:600;text-transform:uppercase;margin-bottom:4px;">Target MTD</div><div style="font-size:20px;font-weight:700;font-family:var(--font-mono);color:#3B6D11;">'+(mtdTgt?fmtGBP(mtdTgt):'\u2014')+'</div></div>';
+  perfBanner+='<div style="background:'+(mtdTgt?'#FEF3C7':'var(--color-background-secondary)')+';border-radius:10px;padding:14px;"><div style="font-size:10px;color:#92400E;font-weight:600;text-transform:uppercase;margin-bottom:4px;">MTD %</div><div style="font-size:20px;font-weight:700;font-family:var(--font-mono);color:'+(mtdTgt?pColor(mtdPct):'var(--color-text-tertiary)')+';"> '+(mtdTgt?mtdPct+'%':'\u2014')+'</div></div>';
+  perfBanner+='<div style="background:#FEF3C7;border-radius:10px;padding:14px;"><div style="font-size:10px;color:#92400E;font-weight:600;text-transform:uppercase;margin-bottom:4px;">FY 2026-27</div><div style="font-size:20px;font-weight:700;font-family:var(--font-mono);color:#92400E;">'+fmtGBP(fyRev)+'</div><div style="font-size:11px;color:#92400E;margin-top:2px;">/ '+(fyTgt?fmtGBP(fyTgt):'\u2014')+' \u2022 <span style="color:'+pColor(fyPct)+';font-weight:600;">'+(fyTgt?fyPct+'%':'\u2014')+'</span></div></div>';
+  perfBanner+='</div>';
+
+  // Monthly team targets - sum to check vs FY
+  var monthlySum=FISCAL_MONTHS.reduce(function(s,m){return s+((teamMonthlyTargets&&teamMonthlyTargets[m])||0);},0);
+  var delta=fyTgt-monthlySum;
+
+  // Build monthly inputs
+  var monthInputs='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;">';
+  FISCAL_MONTHS.forEach(function(m){
+    var val=(teamMonthlyTargets&&teamMonthlyTargets[m])||'';
+    var isCur=m===curMonth;
+    monthInputs+='<div class="fg">'+
+      '<span class="fl" style="'+(isCur?'color:var(--ebury-blue-d);font-weight:700;':'')+'">'+MLABELS[m]+(isCur?' \u2190 en cours':'')+'</span>'+
+      '<input class="fi" type="number" id="tmt_'+m+'" value="'+val+'" min="0" step="1000" placeholder="£0" style="'+(isCur?'border-color:var(--ebury-blue);background:#eaf4f9;':'')+'">'+
+    '</div>';
+  });
+  monthInputs+='</div>';
+
+  var html='<div class="ph">'+backBtn()+'<div><div class="ph-title">Target annuelle \u00e9quipe</div><div class="ph-sub">FY '+currentFY+' \u2014 setup des objectifs</div></div></div>';
+  html+=perfBanner;
+  html+='<div class="grid-2">';
+
+  // LEFT: FY target
+  html+='<div class="card">';
+  html+='<div class="card-title">Target FY \u00e9quipe</div>';
+  html+='<div class="fg"><span class="fl">Ann\u00e9e fiscale</span><input class="fi" id="at_fy" value="'+currentFY+'"></div>';
+  html+='<div class="fg"><span class="fl">FY Net Revenue \u00e9quipe (\xA3)</span><input class="fi" type="number" id="at_rev" value="'+(t.rev||'')+'" min="0" step="1000" placeholder="Ex: 665000"></div>';
+  html+='<button class="btn-save" onclick="saveAnnualTarget()" style="margin-bottom:1rem;">Mettre \u00e0 jour</button>';
+  html+='<div style="padding-top:1rem;border-top:.5px solid var(--color-border-tertiary);">';
+  html+='<div style="display:flex;justify-content:space-between;font-size:12px;padding:6px 0;"><span style="color:var(--color-text-secondary);">Somme des targets mensuelles</span><span class="mono" style="font-weight:600;">'+fmtGBP(monthlySum)+'</span></div>';
+  html+='<div style="display:flex;justify-content:space-between;font-size:12px;padding:6px 0;border-top:.5px solid var(--color-border-tertiary);"><span style="color:var(--color-text-secondary);">Delta vs FY target</span><span class="mono" style="color:'+(delta>=0?'var(--green)':'var(--red)')+';">'+(delta>=0?'+':'')+fmtGBP(delta)+'</span></div>';
+  html+='</div></div>';
+
+  // RIGHT: Monthly targets
+  html+='<div class="card">';
+  html+='<div class="card-title">Targets mensuelles \u00e9quipe</div>';
+  html+='<div style="font-size:11px;color:var(--color-text-tertiary);margin-bottom:12px;">D\u00e9finissez la target par mois pour toute l\u2019\u00e9quipe. Ces valeurs alimentent MTD/QTD/FY.</div>';
+  html+=monthInputs;
+  html+='<button class="btn-save" onclick="saveTeamMonthlyTargets()">Enregistrer les targets mensuelles</button>';
+  html+='</div>';
+
+  html+='</div>';
+  return html;
+}
+
+function saveRepFYTarget(repKey, val){
+  annualRepTargets[repKey]=parseFloat(val)||0;
+  // Save to Supabase as a monthly target proxy - store under special key 'fy_target'
+  sb.from('monthly_targets').upsert({rep:repKey,month_key:'fy_target',rev:annualRepTargets[repKey],negotiating:0,apps:0,clients:0,meeting:0,opportunity:0,updated_at:new Date().toISOString()},{onConflict:'rep,month_key'});
+}
+function setAnnualRep(r){window._annualTargetRep=r;showSection('annual-target');}
+function setAnnualMonth(m){window._annualTargetMonth=m;showSection('annual-target');}
+async function saveMonthlyTargetFromAnnual(){
+  var rep=window._annualTargetRep||'samuel';
+  var m=window._annualTargetMonth||'2026-05';
+  var data={rev:parseFloat(document.getElementById('mt_rev').value)||0,apps:parseInt(document.getElementById('mt_apps').value)||0,clients:parseInt(document.getElementById('mt_clients').value)||0,meeting:parseInt(document.getElementById('mt_meeting').value)||0,opportunity:parseInt(document.getElementById('mt_opportunity').value)||0,negotiating:0};
+  if(!weeklyTargets[rep])weeklyTargets[rep]={};
+  weeklyTargets[rep][m]=data;
+  showLoading('Sauvegarde...');
+  await saveMonthlyTargetToDB(rep,m,data);
+  hideLoading();
+  showSection('annual-target');
+}
+function saveAnnualTarget(){
+  annualTeamTarget={
+    fiscal_year:document.getElementById('at_fy')?document.getElementById('at_fy').value.trim():'2026-27',
+    rev:parseFloat(document.getElementById('at_rev').value)||0,
+    clients:parseInt(document.getElementById('at_clients_fy')?document.getElementById('at_clients_fy').value:0)||0,
+    meeting:parseInt(document.getElementById('at_meeting_fy')?document.getElementById('at_meeting_fy').value:0)||0,
+    opportunity:parseInt(document.getElementById('at_opp_fy')?document.getElementById('at_opp_fy').value:0)||0,
+    apps:parseInt(document.getElementById('at_apps_fy')?document.getElementById('at_apps_fy').value:0)||0,
+    pipeline:0
+  };
+  saveAnnualTargetToDB(annualTeamTarget).then(function(){alert('Target annuelle mise \u00e0 jour \u2713');});
+  showSection('annual-target');
+}
+// ═══════════════════════════════════════════════════════════════
+// WEEKLY ENTRY (SALES)
+// ═══════════════════════════════════════════════════════════════
+var selectedWeek = null;
+
+function renderWeeklyEntry(){
+  var rep = currentRep;
+  var weeks = getFiscalWeeks();
+  var curWk = getCurrentWeekKey();
+  if(!selectedWeek) selectedWeek = curWk;
+  var kd = (weeklyKPIs[rep]||{})[selectedWeek]||{};
+
+  var weekBtns = weeks.slice(0,26).map(function(w){
+    var wk = weekKey(w);
+    var has = weeklyKPIs[rep]&&weeklyKPIs[rep][wk];
+    var isActive = wk===selectedWeek;
+    return '<button onclick="selectWeek(\''+wk+'\')" style="padding:4px 10px;font-size:11px;border:0.5px solid '+(isActive?'#6aaec8':has?'#3B6D11':'var(--color-border-secondary)')+';border-radius:16px;background:'+(isActive?'#6aaec8':has?'#EAF3DE':'transparent')+';color:'+(isActive?'#fff':has?'#3B6D11':'var(--color-text-secondary)')+';cursor:pointer;white-space:nowrap;margin:2px;">'+weekLabel(w)+'</button>';
+  }).join('');
+
+  return '<div class="ph">'+backBtn()+'<div><div class="ph-title">Ma semaine</div><div class="ph-sub">'+repByKey(rep).name+' \u2014 saisie hebdomadaire</div></div></div>'+
+    '<div class="card">'+
+      '<div class="card-title">S\u00e9lectionner la semaine</div>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:16px;">'+weekBtns+'</div>'+
+      '<div style="font-size:12px;font-weight:500;margin-bottom:12px;color:var(--ebury-blue-d);">Semaine du '+weekLabel(new Date(selectedWeek+(selectedWeek.length===10?'T00:00:00':'')))+'</div>'+
+      '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;">'+
+        '<div class="fg"><span class="fl">Net Revenue (\xA3)</span><input class="fi" type="number" id="wk_rev" value="'+(kd.rev||'')+'" min="0" step="100"></div>'+
+        '<div class="fg"><span class="fl">Negotiating (nb)</span><input class="fi" type="number" id="wk_nego" value="'+(kd.negotiating||'')+'" min="0"></div>'+
+        '<div class="fg"><span class="fl">Apps soumises</span><input class="fi" type="number" id="wk_apps" value="'+(kd.apps||'')+'" min="0"></div>'+
+        '<div class="fg"><span class="fl">Clients sign\u00e9s</span><input class="fi" type="number" id="wk_cli" value="'+(kd.clients||'')+'" min="0"></div>'+
+        '<div class="fg"><span class="fl">Meeting</span><input class="fi" type="number" id="wk_meet" value="'+(kd.meeting||'')+'" min="0"></div>'+
+        '<div class="fg"><span class="fl">Opportunity</span><input class="fi" type="number" id="wk_opp" value="'+(kd.opportunity||'')+'" min="0"></div>'+
+      '</div>'+
+      '<button class="btn-save" onclick="saveWeeklyEntry()">Enregistrer la semaine</button>'+
+    '</div>';
+}
+
+function selectWeek(wk){ selectedWeek=wk; showSection('weekly-entry'); }
+
+// ═══════════════════════════════════════════════════════════════
+// MONTHLY SUBJECTS
+// ═══════════════════════════════════════════════════════════════
+var selectedMSMonth = getCurrentMonthKey();
+
+function renderMonthlySubjects(){
+  var rep=isManager?(window._msRep||'samuel'):currentRep;
+  var FISCAL_MONTHS=['2026-05','2026-06','2026-07','2026-08','2026-09','2026-10','2026-11','2026-12','2027-01','2027-02','2027-03','2027-04'];
+  var MLABELS={'2026-05':'Mai 2026','2026-06':'Juin 2026','2026-07':'Juil 2026','2026-08':'Août 2026','2026-09':'Sep 2026','2026-10':'Oct 2026','2026-11':'Nov 2026','2026-12':'Déc 2026','2027-01':'Jan 2027','2027-02':'Fév 2027','2027-03':'Mar 2027','2027-04':'Avr 2027'};
+
+  // Manager sees all reps consolidated, sales sees only own
+  var allSubjects=[];
+  if(isManager){
+    REPS.forEach(function(r){
+      (monthlySubjects[r.key]||[]).forEach(function(s,i){
+        allSubjects.push(Object.assign({},s,{_rep:r.name,_repKey:r.key,_repAv:r.av,_repInit:r.init,_idx:i}));
+      });
+    });
+  } else {
+    (monthlySubjects[rep]||[]).forEach(function(s,i){
+      allSubjects.push(Object.assign({},s,{_rep:repByKey(rep).name,_repKey:rep,_repAv:repByKey(rep).av,_repInit:repByKey(rep).init,_idx:i}));
+    });
+  }
+
+  // Group by month
+  var byMonth={};
+  allSubjects.forEach(function(s){
+    var m=s.month||'2026-05';
+    if(!byMonth[m])byMonth[m]=[];
+    byMonth[m].push(s);
+  });
+
+  var rows='';
+  var hasAny=false;
+  FISCAL_MONTHS.forEach(function(m){
+    if(!byMonth[m]||!byMonth[m].length)return;
+    hasAny=true;
+    rows+='<tr><td colspan="'+(isManager?9:8)+'" style="background:var(--ebury-blue-l);font-weight:700;font-size:11px;padding:8px 10px;color:var(--ebury-blue-d);letter-spacing:.04em;">'+(MLABELS[m]||m)+'</td></tr>';
+    byMonth[m].forEach(function(s){
+      rows+='<tr>';
+      if(isManager) rows+='<td><div class="av '+s._repAv+'" style="width:20px;height:20px;font-size:9px;display:inline-flex;margin-right:4px;">'+s._repInit+'</div>'+s._rep+'</td>';
+      rows+='<td style="font-size:11px;">'+esc(s.date||'')+'</td>';
+      rows+='<td><strong>'+esc(s.account||'')+'</strong>'+(s.email?'<br><div style="display:flex;align-items:center;gap:3px;"><span style="font-size:10px;color:var(--color-text-tertiary);">'+esc(s.email)+'</span><button onclick="copyEmail(this)" data-email="'+esc(s.email)+'" style="font-size:9px;padding:1px 3px;border:0.5px solid var(--color-border-secondary);border-radius:3px;background:transparent;cursor:pointer;">&#128203;</button></div>':'')+'</td>';
+      rows+='<td class="mono">'+fmtGBP(s.volume||0)+'</td>';
+      rows+='<td style="font-size:11px;">'+(s.currency||'—')+'</td>';
+      rows+='<td style="font-size:11px;color:var(--color-text-secondary);">'+(s.followup?esc(s.followup).substring(0,30):'—')+'</td>';
+      rows+='<td><span style="font-size:10px;padding:2px 6px;border-radius:8px;background:'+(s.isPipe?'#EAF3DE':'#F3F4F6')+';color:'+(s.isPipe?'#3B6D11':'#6B7280')+'">'+(s.isPipe?'Oui':'Non')+'</span></td>';
+      rows+='<td><span style="font-size:10px;padding:2px 6px;border-radius:8px;background:'+(s.isDemo?'#EAF3DE':'#F3F4F6')+';color:'+(s.isDemo?'#3B6D11':'#6B7280')+'">'+(s.isDemo?'Oui':'Non')+'</span></td>';
+      if(!isManager) rows+='<td style="white-space:nowrap;"><button class="btn-sm" onclick="editMSubject(\''+s._repKey+'\','+s._idx+')" style="margin-right:4px;">Edit</button><button class="btn-sm del" onclick="delMSubject(\''+s._repKey+'\','+s._idx+')">&#x2715;</button></td>';
+      rows+='</tr>';
+    });
+  });
+
+  if(!hasAny) rows='<tr><td colspan="'+(isManager?9:8)+'" style="text-align:center;padding:2rem;color:var(--color-text-tertiary);">Aucun deal mensuel — cliquez sur + Nouveau deal</td></tr>';
+
+  var thRep=isManager?'<th>Commercial</th>':'';
+  var addBtn=!isManager?'<button class="btn-save" onclick="openMSubjectModal(currentRep,null)">+ Nouveau deal</button>':'';
+
+  return '<div class="ph">'+backBtn()+'<div><div class="ph-title">Monthly Subjects</div><div class="ph-sub">'+(isManager?'Vue consolidée équipe':'Nouveaux deals par mois')+'</div></div>'+addBtn+'</div>'+
+    '<div class="card" style="overflow-x:auto;"><table class="tbl">'+
+      '<thead><tr>'+thRep+'<th>Date</th><th>Compte</th><th>Volume</th><th>Devise</th><th>Suite à donner</th><th>Démo</th>'+(isManager?'':'<th></th>')+'</tr></thead>'+
+      '<tbody>'+rows+'</tbody>'+
+    '</table>'+
+    '</div>';
+}
+
+var _msEditRep='';
+var _msEditIdx=null;
+function openMSubjectModal(repKey, editIdx){
+  _msEditRep=repKey||currentRep;
+  _msEditIdx=(typeof editIdx==='number')?editIdx:null;
+  var isEdit=_msEditIdx!==null;
+  var s=isEdit?(monthlySubjects[_msEditRep]||[])[_msEditIdx]:{};
+  var FISCAL_MONTHS=['2026-05','2026-06','2026-07','2026-08','2026-09','2026-10','2026-11','2026-12','2027-01','2027-02','2027-03','2027-04'];
+  var MLABELS={'2026-05':'Mai 2026','2026-06':'Juin 2026','2026-07':'Juil 2026','2026-08':'Aout 2026','2026-09':'Sep 2026','2026-10':'Oct 2026','2026-11':'Nov 2026','2026-12':'Dec 2026','2027-01':'Jan 2027','2027-02':'Fev 2027','2027-03':'Mar 2027','2027-04':'Avr 2027'};
+  var monthOpts=FISCAL_MONTHS.map(function(m){return'<option value="'+m+'"'+(s.month===m?' selected':'')+'>'+MLABELS[m]+'</option>';}).join('');
+  var curOpts=['EUR','GBP','USD','CHF','JPY','CAD','AUD'].map(function(cu){return'<option value="'+cu+'"'+(s.currency===cu?' selected':'')+'>'+cu+'</option>';}).join('');
+
+  var html='<div class="modal-overlay" id="msModal" onclick="if(event.target===this)closeMSModal()">';
+  html+='<div class="modal-box">';
+  html+='<div class="modal-hdr"><span class="modal-title">'+(isEdit?'Modifier':'Nouveau')+'  deal mensuel</span><button class="modal-close" onclick="closeMSModal()">&#x2715;</button></div>';
+  html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px;">';
+  html+='<div class="fg" style="grid-column:1/-1;"><span class="fl">Mois</span><select class="fi" id="ms_month">'+monthOpts+'</select></div>';
+  html+='<div class="fg"><span class="fl">Date</span><input class="fi" type="date" id="ms_date" value="'+(s.date||'')+'"></div>';
+  html+='<div class="fg"><span class="fl">Compte</span><input class="fi" type="text" id="ms_account" value="'+esc(s.account||'')+'" placeholder="Nom du client/prospect"></div>';
+  html+='<div class="fg" style="grid-column:1/-1;"><span class="fl">Email</span><input class="fi" type="email" id="ms_email" value="'+esc(s.email||'')+'" placeholder="email@exemple.com"></div>';
+  html+='<div class="fg"><span class="fl">Volume (£)</span><input class="fi" type="number" id="ms_vol" value="'+(s.volume||'')+'" min="0" step="100"></div>';
+  html+='<div class="fg"><span class="fl">Devise</span><select class="fi" id="ms_cur">'+curOpts+'</select></div>';
+  html+='<div class="fg" style="grid-column:1/-1;"><span class="fl">Suite à donner / follow-up</span><input class="fi" type="text" id="ms_followup" value="'+esc(s.followup||'')+'" placeholder="Prochain RDV, action..."></div>';
+  html+='<div class="fg"><span class="fl">Démo prévue ?</span><select class="fi" id="ms_demo"><option value="0"'+(s.isDemo?'':' selected')+'>Non</option><option value="1"'+(s.isDemo?' selected':'')+'>Oui</option></select></div>';
+  html+='</div>';
+  html+='<div style="padding:0 14px 14px;display:flex;gap:8px;">';
+  html+='<button class="btn-save" onclick="saveMSubject(_msEditRep,_msEditIdx)">Enregistrer</button>';
+  html+='<button class="btn-sm" onclick="closeMSModal()">Annuler</button>';
+  html+='</div></div></div>';
+
+  var el=document.createElement('div');
+  el.innerHTML=html;
+  document.body.appendChild(el.firstChild);
+}
+
+function closeMSModal(){var m=document.getElementById('msModal');if(m)m.remove();}
+function editMSubject(rep,idx){openMSubjectModal(rep,idx);}
+async function delMSubject(rep,idx){
+  if(!confirm('Supprimer ce deal ?'))return;
+  var s=(monthlySubjects[rep]||[])[idx];
+  monthlySubjects[rep].splice(idx,1);
+  if(s&&s._id)await deleteMSubjectFromDB(s._id);
+  showSection('monthly-subjects');
+}
+async function saveMSubject(rep,editIdx){
+  var isEdit=typeof editIdx==='number';
+  var s={
+    month:document.getElementById('ms_month').value,
+    date:document.getElementById('ms_date').value,
+    account:document.getElementById('ms_account').value,
+    email:document.getElementById('ms_email').value,
+    volume:parseFloat(document.getElementById('ms_vol').value)||0,
+    currency:document.getElementById('ms_cur').value,
+    followup:document.getElementById('ms_followup').value,
+    isDemo:document.getElementById('ms_demo').value==='1'
+  };
+  if(!monthlySubjects[rep])monthlySubjects[rep]=[];
+  if(isEdit){
+    s._id=(monthlySubjects[rep][editIdx]||{})._id;
+    monthlySubjects[rep][editIdx]=s;
+  } else {
+    monthlySubjects[rep].push(s);
+  }
+  closeMSModal();
+  showLoading('Sauvegarde...');
+  var id=await saveMSubjectToDB(rep,s);
+  if(id&&!isEdit) monthlySubjects[rep][monthlySubjects[rep].length-1]._id=id;
+  hideLoading();
+  showSection('monthly-subjects');
+}
+
+
+async function saveWeeklyPrev(){
+  var rep=currentRep;
+  if(!weeklyPrev[rep])weeklyPrev[rep]={};
+  var wk=selectedWeek||getCurrentWeekKey();
+  var data={
+    rev:parseFloat(document.getElementById('prev_rev').value)||0,
+    apps:parseInt(document.getElementById('prev_apps').value)||0,
+    clients:parseInt(document.getElementById('prev_cli').value)||0,
+    meeting:parseInt(document.getElementById('prev_meet').value)||0,
+    opportunity:parseInt(document.getElementById('prev_opp').value)||0,
+    notes:document.getElementById('prev_notes')?document.getElementById('prev_notes').value:''
+  };
+  weeklyPrev[rep][wk]=data;
+  showLoading('Sauvegarde...');
+  await sb.from('weekly_kpis').upsert({rep:rep+'_prev',week_start:wk,rev:data.rev,apps:data.apps,clients:data.clients,meeting:data.meeting,opportunity:data.opportunity,comment:data.notes,negotiating:0,updated_at:new Date().toISOString()},{onConflict:'rep,week_start'});
+  hideLoading();
+  showSection('sales-weekly');
+}
+async function saveWeeklyEntry(){
+  var rep=currentRep;
+  var negoEl=document.getElementById('wk_nego');
+  var bigEl=document.getElementById('wk_big');
+  var commentEl=document.getElementById('wk_comment');
+  var data={
+    rev:parseFloat(document.getElementById('wk_rev').value)||0,
+    negotiating:negoEl?parseInt(negoEl.value)||0:0,
+    apps:parseInt(document.getElementById('wk_apps').value)||0,
+    clients:parseInt(document.getElementById('wk_cli').value)||0,
+    meeting:parseInt(document.getElementById('wk_meet').value)||0,
+    opportunity:parseInt(document.getElementById('wk_opp').value)||0,
+    bigClients:bigEl?bigEl.value:'',
+    comment:commentEl?commentEl.value:''
+  };
+  if(!weeklyKPIs[rep])weeklyKPIs[rep]={};
+  weeklyKPIs[rep][selectedWeek]=data;
+  showLoading('Sauvegarde...');
+  try { await saveWeeklyKPIToDB(rep,selectedWeek,data); }
+  catch(e){ hideLoading(); alert('Erreur de sauvegarde: '+e.message); return; }
+  hideLoading();
+  showSection('weekly-entry');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MONTHLY TARGETS ENTRY (SALES - visible to all, manager sets)
+// ═══════════════════════════════════════════════════════════════
+var selectedTargetMonth = getCurrentMonthKey();
+
+function renderMonthlyTargetsEntry(){
+  var FISCAL_MONTHS=['2026-05','2026-06','2026-07','2026-08','2026-09','2026-10','2026-11','2026-12','2027-01','2027-02','2027-03','2027-04'];
+  var MLABELS={'2026-05':'Mai 26','2026-06':'Juin 26','2026-07':'Juil 26','2026-08':'A\u00fbt 26','2026-09':'Sep 26','2026-10':'Oct 26','2026-11':'Nov 26','2026-12':'D\u00e9c 26','2027-01':'Jan 27','2027-02':'F\u00e9v 27','2027-03':'Mar 27','2027-04':'Avr 27'};
+  var activeMonth=selectedTargetMonth||getCurrentMonthKey();
+
+  if(isManager){
+    // Manager: can set targets for each rep
+    var activeRep=window._annualTargetRep||'samuel';
+    var repTabs=REPS.map(function(r){return '<button class="q-btn'+(activeRep===r.key?' active':'')+'" onclick="window._annualTargetRep=\''+r.key+'\';showSection(\'monthly-targets-entry\')">'+r.name+'</button>';}).join('');
+    var monthBtns=FISCAL_MONTHS.map(function(m){return '<button class="q-btn'+(m===activeMonth?' active':'')+'" style="font-size:10px;padding:3px 8px;" onclick="selectedTargetMonth=\''+m+'\';showSection(\'monthly-targets-entry\')">'+MLABELS[m]+'</button>';}).join('');
+    var mt=(weeklyTargets[activeRep]||{})[activeMonth]||{};
+    return '<div class="ph">'+backBtn()+'<div><div class="ph-title">Objectifs mensuels</div><div class="ph-sub">Définir les targets par commercial</div></div></div>'+
+      '<div class="card">'+
+        '<div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">'+repTabs+'</div>'+
+        '<div style="display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap;">'+monthBtns+'</div>'+
+        '<div style="font-size:12px;font-weight:500;color:var(--ebury-blue-d);margin-bottom:10px;">'+(MLABELS[activeMonth]||activeMonth)+' — '+repByKey(activeRep).name+'</div>'+
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">'+
+          '<div class="fg"><span class="fl">Target Net Revenue (£)</span><input class="fi" type="number" id="mt_rev" value="'+(mt.rev||'')+'" min="0" step="100"></div>'+
+          '<div class="fg"><span class="fl">Target Apps</span><input class="fi" type="number" id="mt_apps" value="'+(mt.apps||'')+'" min="0"></div>'+
+          '<div class="fg"><span class="fl">Target Clients</span><input class="fi" type="number" id="mt_clients" value="'+(mt.clients||'')+'" min="0"></div>'+
+          '<div class="fg"><span class="fl">Target Meeting</span><input class="fi" type="number" id="mt_meeting" value="'+(mt.meeting||'')+'" min="0"></div>'+
+          '<div class="fg"><span class="fl">Target Opportunity</span><input class="fi" type="number" id="mt_opportunity" value="'+(mt.opportunity||'')+'" min="0"></div>'+
+        '</div>'+
+        '<button class="btn-save" onclick="saveMonthlyTargetFromEntry()">Enregistrer</button>'+
+      '</div>';
+  } else {
+    // Sales: read-only view of manager-set targets
+    var rep=currentRep;
+    var repInfo=repByKey(rep);
+    var monthBtns2=FISCAL_MONTHS.map(function(m){return '<button class="q-btn'+(m===activeMonth?' active':'')+'" style="font-size:10px;padding:3px 8px;" onclick="selectedTargetMonth=\''+m+'\';showSection(\'monthly-targets-entry\')">'+MLABELS[m]+'</button>';}).join('');
+    var mt2=(weeklyTargets[rep]||{})[activeMonth]||{};
+    var KPIS=[
+      {key:'rev',label:'Net Revenue',fmt:function(v){return v?fmtGBP(v):'—';}},
+      {key:'apps',label:'Apps soumises',fmt:function(v){return v||'—';}},
+      {key:'clients',label:'Clients signés',fmt:function(v){return v||'—';}},
+      {key:'meeting',label:'Meeting',fmt:function(v){return v||'—';}},
+      {key:'opportunity',label:'Opportunity',fmt:function(v){return v||'—';}}
+    ];
+    var hasAny=mt2.rev||mt2.apps||mt2.clients||mt2.meeting||mt2.opportunity;
+    var content=hasAny?
+      KPIS.map(function(k){return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:.5px solid var(--color-border-tertiary);"><span style="font-size:12px;color:var(--color-text-secondary);">'+k.label+'</span><span style="font-size:14px;font-weight:500;font-family:var(--font-mono);">'+k.fmt(mt2[k.key])+'</span></div>';}).join('') :
+      '<div style="padding:1.5rem;text-align:center;color:var(--color-text-tertiary);font-size:12px;">Aucun objectif défini par le manager pour '+(MLABELS[activeMonth]||activeMonth)+'. Contactez votre manager.</div>';
+    return '<div class="ph">'+backBtn()+'<div><div class="ph-title">Mes objectifs</div><div class="ph-sub">'+repInfo.name+' — targets fixées par le manager</div></div></div>'+
+      '<div class="card">'+
+        '<div style="padding:8px 12px;background:var(--ebury-blue-l);border-radius:8px;font-size:11px;color:var(--ebury-blue-d);margin-bottom:14px;">Objectifs définis par le manager. Contactez Charlotte pour les modifier.</div>'+
+        '<div style="display:flex;gap:4px;margin-bottom:16px;flex-wrap:wrap;">'+monthBtns2+'</div>'+
+        '<div style="font-size:12px;font-weight:500;color:var(--ebury-blue-d);margin-bottom:12px;">'+(MLABELS[activeMonth]||activeMonth)+'</div>'+
+        content+
+      '</div>';
+  }
+}
+
+async function saveMonthlyTargetFromEntry(){
+  var rep=isManager?(window._annualTargetRep||'samuel'):currentRep;
+  var m=selectedTargetMonth||getCurrentMonthKey();
+  var data={rev:parseFloat(document.getElementById('mt_rev').value)||0,apps:parseInt(document.getElementById('mt_apps').value)||0,clients:parseInt(document.getElementById('mt_clients').value)||0,meeting:parseInt(document.getElementById('mt_meeting').value)||0,opportunity:parseInt(document.getElementById('mt_opportunity').value)||0,negotiating:0};
+  if(!weeklyTargets[rep])weeklyTargets[rep]={};
+  weeklyTargets[rep][m]=data;
+  showLoading('Sauvegarde...');
+  await saveMonthlyTargetToDB(rep,m,data);
+  hideLoading();
+  showSection('monthly-targets-entry');
+}
+
+function selectTargetMonth(m){ selectedTargetMonth=m; showSection('monthly-targets-entry'); }
+
+async function saveMonthlyTarget(){
+  var rep=currentRep;
+  var data={
+    rev:parseFloat(document.getElementById('mt_rev').value)||0,
+    negotiating:parseInt(document.getElementById('mt_nego').value)||0,
+    apps:parseInt(document.getElementById('mt_apps').value)||0,
+    clients:parseInt(document.getElementById('mt_cli').value)||0,
+    meeting:parseInt(document.getElementById('mt_meet').value)||0,
+    opportunity:parseInt(document.getElementById('mt_opp').value)||0
+  };
+  if(!weeklyTargets[rep])weeklyTargets[rep]={};
+  weeklyTargets[rep][selectedTargetMonth]=data;
+  showLoading('Sauvegarde...');
+  await saveMonthlyTargetToDB(rep,selectedTargetMonth,data);
+  hideLoading();
+  showSection('monthly-targets-entry');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TEAM WEEKLY (MANAGER) - consolidated view
+// ═══════════════════════════════════════════════════════════════
+var teamWeekSelected = getCurrentWeekKey();
+
+function renderTeamWeekly(){
+  var weeks=getFiscalWeeks();
+  var wk=teamWeekSelected||getCurrentWeekKey();
+  // Build dropdown options
+  var opts=weeks.map(function(w){
+    var k=weekKey(w);
+    var hasData=REPS.some(function(r){return weeklyKPIs[r.key]&&weeklyKPIs[r.key][k];});
+    return '<option value="'+k+'"'+(k===wk?' selected':'')+'>'+(hasData?'\u2713 ':'')+weekLabel(w)+'</option>';
+  }).join('');
+
+  var KPIS=['rev','negotiating','apps','clients','meeting','opportunity'];
+  var LABELS={'rev':'Net Rev.','negotiating':'Negotiating','apps':'Apps','clients':'Clients','meeting':'Meeting','opportunity':'Opport.'};
+
+  var totals={};
+  KPIS.forEach(function(k){totals[k]=REPS.reduce(function(s,r){return s+(((weeklyKPIs[r.key]||{})[wk]||{})[k]||0);},0);});
+
+  var rows='<tr style="background:var(--color-background-secondary);font-weight:600;"><td>Total \u00e9quipe</td>';
+  KPIS.forEach(function(k){rows+='<td class="mono">'+(k==='rev'?fmtGBP(totals[k]):totals[k])+'</td>';});
+  rows+='</tr>';
+  REPS.forEach(function(rep){
+    var d=(weeklyKPIs[rep.key]||{})[wk]||{};
+    rows+='<tr><td><div class="av '+rep.av+'" style="width:22px;height:22px;font-size:9px;display:inline-flex;margin-right:5px;">'+rep.init+'</div>'+rep.name+'</td>';
+    KPIS.forEach(function(k){rows+='<td class="mono">'+(k==='rev'?fmtGBP(d[k]||0):(d[k]||0))+'</td>';});
+    rows+='</tr>';
+  });
+
+  return '<div class="ph">'+backBtn()+'<div><div class="ph-title">Hebdo \u00e9quipe</div><div class="ph-sub">Vue consolid\u00e9e par semaine \u2014 manager</div></div></div>'+
+    '<div class="card">'+
+      '<div class="card-title">S\u00e9lectionner la semaine</div>'+
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">'+
+        '<select class="fi" style="width:auto;min-width:220px;" onchange="teamWeekSelected=this.value;showSection(\'team-weekly\')">'+opts+'</select>'+
+        '<span style="font-size:11px;color:var(--color-text-tertiary);">Mai 2026 \u2192 Avr 2027 (52 semaines)</span>'+
+      '</div>'+
+      '<div style="overflow-x:auto;"><table class="tbl">'+
+        '<thead><tr><th>Commercial</th>'+KPIS.map(function(k){return'<th>'+LABELS[k]+'</th>';}).join('')+'</tr></thead>'+
+        '<tbody>'+rows+'</tbody>'+
+      '</table></div>'+
+    '</div>';
+}
+function selectTeamWeek(wk){teamWeekSelected=wk;showSection('team-weekly');}
+// ═══════════════════════════════════════════════════════════════
+// MTD / QTD / FY PERFORMANCE TABLE (MANAGER)
+// ═══════════════════════════════════════════════════════════════
+function renderPerfMTD(){
+  var curMonth = getCurrentMonthKey();
+  var curQ = currentQ;
+  var today = new Date();
+  // Get month label
+  var MONTH_LABELS = {'2026-05':'Mai','2026-06':'Juin','2026-07':'Juil','2026-08':'Août','2026-09':'Sep','2026-10':'Oct','2026-11':'Nov','2026-12':'Déc','2027-01':'Jan','2027-02':'Fév','2027-03':'Mar','2027-04':'Avr'};
+  var curMonthLabel = MONTH_LABELS[curMonth]||curMonth;
+
+  // Previous month
+  var prevDate = new Date(today.getFullYear(), today.getMonth()-1, 1);
+  var prevMonth = prevDate.toISOString().slice(0,7);
+
+  function getRepMTD(repKey){ return getWeeksInMonth(curMonth).reduce(function(s,w){ return s+(((weeklyKPIs[repKey]||{})[weekKey(w)]||{}).rev||0); },0); }
+  function getRepLM(repKey){ return getWeeksInMonth(prevMonth).reduce(function(s,w){ return s+(((weeklyKPIs[repKey]||{})[weekKey(w)]||{}).rev||0); },0); }
+  function getRepQTD(repKey){ return getWeeksInQuarter(curQ).reduce(function(s,w){ return s+(((weeklyKPIs[repKey]||{})[weekKey(w)]||{}).rev||0); },0); }
+  function getRepFY(repKey){ return getFiscalWeeks().reduce(function(s,w){ return s+(((weeklyKPIs[repKey]||{})[weekKey(w)]||{}).rev||0); },0); }
+  function getRepMTDTarget(repKey){
+    if(repKey==='manager'){
+      // Manager's monthly target = FY target minus sum of all reps targets for this month
+      var repsMTDTgt=REPS.reduce(function(s,r){return s+(((weeklyTargets[r.key]||{})[curMonth]||{}).rev||0);},0);
+      var fyTgt=annualTeamTarget.rev||0;
+      var totalMTDTgt=fyTgt/12;
+      return Math.max(0,totalMTDTgt-repsMTDTgt);
+    }
+    return ((weeklyTargets[repKey]||{})[curMonth]||{}).rev||0;
+  }
+  function getRepQTDTarget(repKey){ return getWeeksInQuarter(curQ).reduce(function(s,w){ return s+(((weeklyTargets[repKey]||{})[getMonthKey(w)]||{}).rev||0); },0); }
+  function getRepFYTarget(repKey){
+    // Use direct FY target if set, otherwise sum monthly targets
+    var direct=annualRepTargets[repKey]||0;
+    if(direct>0) return direct;
+    return getFiscalWeeks().reduce(function(s,w){ return s+(((weeklyTargets[repKey]||{})[getMonthKey(w)]||{}).rev||0); },0);
+  }
+
+  function pctBadge(p){
+    var cls=p>=75?'b-ok':p>=50?'b-warn':'b-danger';
+    return '<span class="badge '+cls+'">'+Math.round(p)+'%</span>';
+  }
+  function delta(a,b){ var d=a-b; return (d>=0?'<span style="color:#3B6D11;">+'+fmtGBP(d)+'</span>':'<span style="color:#A32D2D;">'+fmtGBP(d)+'</span>'); }
+
+  // Build rows for team + each rep
+  var entities = [{key:'team', name:'\u00c9quipe', av:'', isTeam:true}].concat([{key:'manager',name:'Charlotte',av:'av-m',init:'CH',isTeam:false}]).concat(REPS.map(function(r){return {key:r.key,name:r.name,av:r.av,init:r.init,isTeam:false};}));
+
+  var rows = entities.map(function(e){
+    var mtdRev = e.isTeam ? REPS.reduce(function(s,r){return s+getRepMTD(r.key);},0) : getRepMTD(e.key);
+    var mtdTgt = e.isTeam ? ((teamMonthlyTargets&&teamMonthlyTargets[curMonth])||REPS.reduce(function(s,r){return s+getRepMTDTarget(r.key);},0)) : getRepMTDTarget(e.key);
+    var mtdPct = mtdTgt>0 ? (mtdRev/mtdTgt*100) : 0;
+    var lmRev  = e.isTeam ? REPS.reduce(function(s,r){return s+getRepLM(r.key);},0) : getRepLM(e.key);
+    var lmTgt  = mtdTgt; // use same monthly target as proxy
+    var lmPct  = lmTgt>0 ? (lmRev/lmTgt*100) : 0;
+    var qtdRev = e.isTeam ? REPS.reduce(function(s,r){return s+getRepQTD(r.key);},0) : getRepQTD(e.key);
+    var qtdTgt = e.isTeam ?
+      (function(){var q=getWeeksInQuarter(curQ);return q.reduce(function(s,w){return s+((teamMonthlyTargets&&teamMonthlyTargets[getMonthKey(w)])||0);},0);}()):
+      getRepQTDTarget(e.key);
+    var qtdPct = qtdTgt>0 ? (qtdRev/qtdTgt*100) : 0;
+    var fyRev  = e.isTeam ? REPS.reduce(function(s,r){return s+getRepFY(r.key);},0) : getRepFY(e.key);
+    var fyTgt  = e.isTeam ? (annualTeamTarget.rev||0) : getRepFYTarget(e.key);
+    var fyPct  = fyTgt>0 ? (fyRev/fyTgt*100) : 0;
+    var ytdPct = fyPct; // same as FY in our context
+
+    var nameCell = e.isTeam ? '<td><strong>\u00c9quipe</strong></td>' :
+      '<td><div class="av '+e.av+'" style="width:22px;height:22px;font-size:9px;display:inline-flex;margin-right:6px;">'+e.init+'</div>'+e.name+'</td>';
+
+    return '<tr'+(e.isTeam?' style="background:var(--color-background-secondary);font-weight:600;"':'')+'>'+
+      nameCell+
+      '<td class="mono">'+fmtGBP(mtdRev)+'</td>'+
+      '<td class="mono">'+fmtGBP(mtdTgt)+'</td>'+
+      '<td>'+pctBadge(mtdPct)+'</td>'+
+      '<td class="mono">'+fmtGBP(lmRev)+'</td>'+
+      '<td>'+pctBadge(lmPct)+'</td>'+
+      '<td class="mono">'+fmtGBP(qtdRev)+'</td>'+
+      '<td class="mono">'+fmtGBP(qtdTgt)+'</td>'+
+      '<td>'+delta(qtdRev,qtdTgt)+'</td>'+
+      '<td>'+pctBadge(qtdPct)+'</td>'+
+      '<td class="mono">'+fmtGBP(fyRev)+'</td>'+
+      '<td>'+delta(fyRev,fyTgt)+'</td>'+
+      '<td>'+pctBadge(ytdPct)+'</td>'+
+      '<td>'+pctBadge(fyPct)+'</td>'+
+    '</tr>';
+  }).join('');
+
+  return '<div class="ph">'+backBtn()+'<div><div class="ph-title">MTD / QTD / FY</div><div class="ph-sub">Net Revenue \u2014 '+curMonthLabel+' \u2022 Q'+(curQ+1)+' \u2022 FY 2026-27</div></div></div>'+
+    '<div class="card" style="overflow-x:auto;">'+
+      '<table class="tbl" style="min-width:900px;">'+
+        '<thead><tr>'+
+          '<th></th>'+
+          '<th>Rev. MTD</th><th>Target MTD</th><th>MTD %</th>'+
+          '<th>Rev. LM</th><th>LM %</th>'+
+          '<th>Rev. QTD</th><th>Target QTD</th><th>Delta QTD</th><th>QTD %</th>'+
+          '<th>Rev. FY</th><th>Delta YTD</th><th>YTD %</th><th>FY %</th>'+
+        '</tr></thead>'+
+        '<tbody>'+rows+'</tbody>'+
+      '</table>'+
+    '</div>';
+}
+
+
+// ═══════════════════════════════════════════════════════════════
+// CUSTOM TABS
+// ═══════════════════════════════════════════════════════════════
+function getMyTabs(){
+  var key=isManager?'manager':currentRep;
+  if(!customTabs[key])customTabs[key]=[];
+  return customTabs[key];
+}
+function renderCustomTabs(){
+  var tabs=getMyTabs();
+  var activeTab=window._activeCustomTab||0;
+  if(activeTab>=tabs.length) activeTab=0;
+  var tabBtns=tabs.map(function(tab,i){
+    return '<button class="q-btn'+(i===activeTab?' active':'')+'" onclick="window._activeCustomTab='+i+';showSection(\'custom-tabs\')">'+
+      esc(tab.name||'Onglet')+
+      '<span onclick="event.stopPropagation();delCtTab('+i+')" style="margin-left:6px;font-size:10px;opacity:.5;cursor:pointer;">\u2715</span></button>';
+  }).join('');
+  var body='';
+  if(tabs.length===0){
+    body='<div style="text-align:center;padding:3rem;color:var(--color-text-tertiary);">Cliquez sur + Nouvel onglet pour commencer.</div>';
+  } else {
+    var tab=tabs[activeTab];
+    var typeBar='<div style="display:flex;gap:6px;margin-bottom:14px;">'+
+      ['Texte libre','Tableau','Liste'].map(function(type){
+        return '<button class="q-btn'+(tab.type===type?' active':'')+'" onclick="setCtType('+activeTab+',\''+type+'\')" style="font-size:11px;">'+type+'</button>';
+      }).join('')+'</div>';
+    if(tab.type==='Tableau'){
+      var rows=tab.tableData||[['','',''],['','',''],['','','']];
+      var nc=rows[0]?rows[0].length:3;
+      var tbl='<div style="overflow-x:auto;margin-bottom:10px;"><table style="border-collapse:collapse;width:100%;">';
+      tbl+='<tr><th style="width:28px;background:var(--color-background-secondary);border:.5px solid var(--color-border-tertiary);"></th>';
+      for(var ci=0;ci<nc;ci++) tbl+='<th style="min-width:90px;background:var(--color-background-secondary);border:.5px solid var(--color-border-tertiary);padding:4px 8px;font-size:11px;color:var(--color-text-secondary);">'+String.fromCharCode(65+ci)+'</th>';
+      tbl+='</tr>';
+      rows.forEach(function(row,ri){
+        tbl+='<tr><td style="background:var(--color-background-secondary);border:.5px solid var(--color-border-tertiary);padding:4px;font-size:11px;text-align:center;color:var(--color-text-secondary);">'+(ri+1)+'</td>';
+        row.forEach(function(cell,cii){
+          tbl+='<td style="border:.5px solid var(--color-border-tertiary);padding:0;"><input type="text" value="'+esc(cell||'')+'" style="width:100%;min-width:80px;padding:5px 8px;border:none;font-size:12px;font-family:var(--font);background:transparent;" onchange="updateCtCell('+activeTab+','+ri+','+cii+',this.value)"></td>';
+        });
+        tbl+='</tr>';
+      });
+      tbl+='</table></div><div style="display:flex;gap:6px;"><button class="btn-sm" onclick="addCtRow('+activeTab+')">+ Ligne</button><button class="btn-sm" onclick="addCtCol('+activeTab+')">+ Colonne</button></div>';
+      body=typeBar+tbl;
+    } else if(tab.type==='Liste'){
+      var items=tab.listItems||[];
+      var list='<div>';
+      items.forEach(function(item,i2){
+        list+='<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:.5px solid var(--color-border-tertiary);">'+
+          '<input type="checkbox"'+(item.done?' checked':'')+' onchange="toggleCtItem('+activeTab+','+i2+',this.checked)" style="cursor:pointer;">'+
+          '<input type="text" value="'+esc(item.text||'')+'" style="flex:1;border:none;font-size:13px;font-family:var(--font);background:transparent;'+(item.done?'text-decoration:line-through;color:var(--color-text-tertiary);':'')+'" onchange="updateCtItem('+activeTab+','+i2+',this.value)">'+
+          '<button class="btn-sm del" onclick="delCtItem('+activeTab+','+i2+')">\u2715</button></div>';
+      });
+      list+='</div><button class="btn-sm" style="margin-top:8px;" onclick="addCtItem('+activeTab+')">+ \u00c9l\u00e9ment</button>';
+      body=typeBar+list;
+    } else {
+      body=typeBar+'<textarea style="width:100%;min-height:280px;border:.5px solid var(--color-border-secondary);border-radius:8px;padding:12px;font-size:13px;font-family:var(--font);background:var(--color-background-secondary);resize:vertical;" placeholder="Saisissez votre texte..." onchange="updateCtContent('+activeTab+',this.value)">'+esc(tab.content||'')+'</textarea>';
+    }
+  }
+  return '<div class="ph">'+backBtn()+'<div><div class="ph-title">Mes onglets</div><div class="ph-sub">Espaces de travail personnalis\u00e9s</div></div><button class="btn-save" onclick="addCtTab()">+ Nouvel onglet</button></div>'+
+    (tabs.length?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1rem;">'+tabBtns+'</div>':'')+
+    '<div class="card">'+
+    (tabs.length?
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">'+
+        '<div class="card-title" style="margin:0;">'+esc((tabs[activeTab]&&tabs[activeTab].name)||'')+'</div>'+
+        '<input type="text" value="'+esc((tabs[activeTab]&&tabs[activeTab].name)||'')+'" placeholder="Renommer..." style="font-size:12px;padding:3px 8px;border:.5px solid var(--color-border-secondary);border-radius:6px;max-width:180px;" onchange="renameCtTab('+activeTab+',this.value)">'+
+      '</div>'+body :
+      '<div style="text-align:center;padding:2rem;color:var(--color-text-tertiary);">Cliquez sur + Nouvel onglet.</div>')+
+    '</div>';
+}
+function addCtTab(){var name=prompt('Nom :','Nouvel onglet');if(!name)return;var tabs=getMyTabs();tabs.push({name:name,type:'Texte libre',content:'',tableData:[['','',''],['','',''],['','','']],listItems:[]});window._activeCustomTab=tabs.length-1;saveCtabs();showSection('custom-tabs');}
+function delCtTab(i){if(confirm('Supprimer ?')){getMyTabs().splice(i,1);window._activeCustomTab=0;saveCtabs();showSection('custom-tabs');}}
+function renameCtTab(i,v){var t=getMyTabs()[i];if(t)t.name=v;saveCtabs();}
+function setCtType(i,t2){var t=getMyTabs()[i];if(t){t.type=t2;saveCtabs();showSection('custom-tabs');}}
+function updateCtContent(i,v){var t=getMyTabs()[i];if(t)t.content=v;saveCtabs();}
+function updateCtCell(ti,r,cii,v){var t=getMyTabs()[ti];if(t&&t.tableData)t.tableData[r][cii]=v;saveCtabs();}
+function addCtRow(ti){var t=getMyTabs()[ti];if(t){var n=t.tableData[0]?t.tableData[0].length:3;t.tableData.push(new Array(n).fill(''));saveCtabs();showSection('custom-tabs');}}
+function addCtCol(ti){var t=getMyTabs()[ti];if(t){t.tableData.forEach(function(r){r.push('');});saveCtabs();showSection('custom-tabs');}}
+function addCtItem(ti){var t=getMyTabs()[ti];if(!t)return;if(!t.listItems)t.listItems=[];t.listItems.push({text:'',done:false});saveCtabs();showSection('custom-tabs');}
+function delCtItem(ti,i){var t=getMyTabs()[ti];if(t&&t.listItems){t.listItems.splice(i,1);saveCtabs();showSection('custom-tabs');}}
+function updateCtItem(ti,i,v){var t=getMyTabs()[ti];if(t&&t.listItems&&t.listItems[i])t.listItems[i].text=v;saveCtabs();}
+function toggleCtItem(ti,i,done){var t=getMyTabs()[ti];if(t&&t.listItems&&t.listItems[i]){t.listItems[i].done=done;saveCtabs();}}
+async function saveCtabs(){
+  var key=isManager?'manager':currentRep;
+  var tabs=customTabs[key]||[];
+  try{await sb.from('custom_tabs').upsert({id:'ctabs_'+key,rep:key,tabs_json:JSON.stringify(tabs),updated_at:new Date().toISOString()},{onConflict:'id'});}
+  catch(e){console.error(e);}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MISSING FUNCTIONS - confirmDelDeal, renderSalesMonthly
+// ═══════════════════════════════════════════════════════════════
+
+async function confirmDelDeal(repKey, idx){
+  if(!confirm('Supprimer ce deal ?')) return;
+  showLoading('Suppression...');
+  try {
+    if(repKey==='manager'){
+      if(mgrDeals&&mgrDeals[idx]){
+        var id=mgrDeals[idx]._id;
+        if(id){ var {error}=await sb.from('mgr_deals').delete().eq('id',id); if(error)throw error; }
+        mgrDeals.splice(idx,1);
+      }
+    } else {
+      if(deals[repKey]&&deals[repKey][idx]){
+        var id2=deals[repKey][idx]._id;
+        if(id2){ var {error:e2}=await sb.from('deals').delete().eq('id',id2); if(e2)throw e2; }
+        deals[repKey].splice(idx,1);
+      }
+    }
+  } catch(e){ console.error('Delete error:',e); alert('Erreur lors de la suppression: '+e.message); }
+  hideLoading();
+  showSection(currentSection);
+}
+
+var selectedSalesMonth=getCurrentMonthKey();
+function renderSalesMonthly(){
+  var rep=currentRep;
+  var repInfo=repByKey(rep);
+  var FISCAL_MONTHS=['2026-05','2026-06','2026-07','2026-08','2026-09','2026-10','2026-11','2026-12','2027-01','2027-02','2027-03','2027-04'];
+  var MLABELS={'2026-05':'Mai 26','2026-06':'Juin 26','2026-07':'Juil 26','2026-08':'A\u00fbt 26','2026-09':'Sep 26','2026-10':'Oct 26','2026-11':'Nov 26','2026-12':'D\u00e9c 26','2027-01':'Jan 27','2027-02':'F\u00e9v 27','2027-03':'Mar 27','2027-04':'Avr 27'};
+  var m=selectedSalesMonth||getCurrentMonthKey();
+
+  var monthBtns=FISCAL_MONTHS.map(function(mo){
+    return '<button class="q-btn'+(mo===m?' active':'')+'" style="font-size:10px;padding:3px 10px;" onclick="selectedSalesMonth=\''+mo+'\';showSection(\'sales-monthly\')">'+MLABELS[mo]+'</button>';
+  }).join('');
+
+  return '<div class="ph">'+backBtn()+'<div><div class="ph-title">Mon mois</div><div class="ph-sub">'+repInfo.name+' \u2014 '+(MLABELS[m]||m)+'</div></div></div>'+
+    '<div class="card" style="margin-bottom:1rem;"><div style="display:flex;flex-wrap:wrap;gap:4px;">'+monthBtns+'</div></div>'+
+    getMonthlyRecapContent(rep,m,MLABELS);
+}
+
+
+// ── Weekly Manager helpers ──
+function saveWkNum(key, val){
+  weeklyData[key]=parseFloat(val)||0;
+  saveWeeklyToDB();
+}
+function saveWkField(key){
+  var idMap={bigClients:'wk_big_clients'};
+  var el=document.getElementById(idMap[key]||key);
+  if(el) weeklyData[key]=el.value;
+  saveWeeklyToDB();
+}
+function openWkModal(){
+  var html='<div class="modal-overlay" id="wkModal" onclick="if(event.target===this)closeWkModal()">';
+  html+='<div class="modal-box">';
+  html+='<div class="modal-hdr"><span class="modal-title">Ajouter un sujet</span><button class="modal-close" onclick="closeWkModal()">&#x2715;</button></div>';
+  html+='<div style="padding:14px;display:flex;flex-direction:column;gap:8px;">';
+  html+='<div class="fg"><span class="fl">Commercial</span><select class="fi" id="wk_item_rep"><option value="Samuel">Samuel</option><option value="Christian">Christian</option><option value="Amine">Amine</option><option value="\u00c9quipe">\u00c9quipe</option></select></div>';
+  html+='<div class="fg"><span class="fl">Sujet</span><input class="fi" type="text" id="wk_item_title" placeholder="D\u00e9crivez le sujet..."></div>';
+  html+='<div class="fg"><span class="fl">Priorit\u00e9</span><select class="fi" id="wk_item_prio"><option value="Normal">Normal</option><option value="Important">Important</option><option value="Urgent">Urgent</option></select></div>';
+  html+='<div class="fg"><span class="fl">Notes</span><textarea class="fi" id="wk_item_notes" style="min-height:60px;" placeholder="D\u00e9tails optionnels..."></textarea></div>';
+  html+='</div>';
+  html+='<div style="padding:0 14px 14px;display:flex;gap:8px;">';
+  html+='<button class="btn-save" onclick="addWkItem()">Ajouter</button>';
+  html+='<button class="btn-sm" onclick="closeWkModal()">Annuler</button>';
+  html+='</div></div></div>';
+  var el=document.createElement('div');el.innerHTML=html;document.body.appendChild(el.firstChild);
+}
+function closeWkModal(){var m=document.getElementById('wkModal');if(m)m.remove();}
+function addWkItem(){
+  var title=document.getElementById('wk_item_title').value.trim();
+  if(!title){alert('Saisissez un sujet.');return;}
+  weeklyData.items=weeklyData.items||[];
+  weeklyData.items.push({
+    title:title,
+    rep:document.getElementById('wk_item_rep').value,
+    prio:document.getElementById('wk_item_prio').value,
+    notes:document.getElementById('wk_item_notes').value
+  });
+  closeWkModal();
+  saveWeeklyToDB();
+  showSection('weekly');
+}
+function delWkItem(i){
+  weeklyData.items.splice(i,1);
+  saveWeeklyToDB();
+  showSection('weekly');
+}
+
+function setSalesWeeklyQ(qIdx){
+  var FISCAL_Q=[
+    {months:['2026-05','2026-06','2026-07']},
+    {months:['2026-08','2026-09','2026-10']},
+    {months:['2026-11','2026-12','2027-01']},
+    {months:['2027-02','2027-03','2027-04']}
+  ];
+  var qWeeks=getWeeksInQuarter(qIdx);
+  if(qWeeks.length>0){selectedWeek=weekKey(qWeeks[0]);}
+  showSection('sales-weekly');
+}
+
+function renderSalesWeekly(){
+  var rep=currentRep;
+  var repInfo=repByKey(rep);
+
+  var FISCAL_Q=[
+    {label:'Q1',months:['2026-05','2026-06','2026-07']},
+    {label:'Q2',months:['2026-08','2026-09','2026-10']},
+    {label:'Q3',months:['2026-11','2026-12','2027-01']},
+    {label:'Q4',months:['2027-02','2027-03','2027-04']}
+  ];
+  var wk=selectedWeek||getCurrentWeekKey();
+  var curQIdx=FISCAL_Q.findIndex(function(q){return q.months.indexOf(wk.slice(0,7))>=0;});
+  if(curQIdx<0) curQIdx=0;
+  var qWeeks=getWeeksInQuarter(curQIdx);
+  var qWeekKeys=qWeeks.map(function(w){return weekKey(w);});
+  if(qWeekKeys.length>0&&qWeekKeys.indexOf(wk)<0){wk=qWeekKeys[0];selectedWeek=wk;}
+  var qBtns=FISCAL_Q.map(function(q,i){
+    return '<button class="q-btn'+(i===curQIdx?' active':'')+'" onclick="setSalesWeeklyQ('+i+')">'+q.label+'</button>';
+  }).join('');
+
+
+  var weekOpts=qWeeks.map(function(w2){
+    var wk2=weekKey(w2);
+    var hasRes=(weeklyKPIs[rep]||{})[wk2];
+    var hasPrev=(weeklyPrev[rep]||{})[wk2];
+    return '<option value="'+wk2+'"'+(wk2===wk?' selected':'')+'>'+(hasRes?'✓ ':hasPrev?'~ ':'')+weekLabel(w2)+'</option>';
+  }).join('');
+
+
+  var res=(weeklyKPIs[rep]||{})[wk]||{};
+
+  var prev=(weeklyPrev[rep]||{})[wk]||{};
+
+  return '<div class="ph">'+backBtn()+'<div><div class="ph-title">Ma semaine</div><div class="ph-sub">'+repInfo.name+'</div></div></div>'+
+    '<div class="card" style="margin-bottom:1rem;">'+
+      '<div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">'+qBtns+'</div>'+
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">'+
+        '<span style="font-size:12px;font-weight:500;color:var(--color-text-secondary);">Semaine :</span>'+
+        '<select class="fi" style="width:auto;" onchange="selectedWeek=this.value;showSection(\'sales-weekly\')">'+weekOpts+'</select>'+
+      '</div>'+
+    '</div>'+
+
+    '<div class="card" style="margin-bottom:1rem;border-left:3px solid var(--green);">'+
+      '<div class="card-title" style="color:var(--green);margin-bottom:12px;">✓ Résultats — semaine du '+weekLabel(new Date(wk+'T00:00:00'))+'</div>'+
+      '<div style="font-size:11px;color:var(--color-text-tertiary);margin-bottom:10px;">Saisissez ici vos vrais chiffres de la semaine terminée. Ces données alimentent le YTD.</div>'+
+      '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">'+
+        '<div class="fg"><span class="fl">Net Revenue réel (£)</span><input class="fi" type="number" id="wk_rev" value="'+(res.rev||'')+'" min="0" step="100"></div>'+
+        '<div class="fg"><span class="fl">Apps soumises</span><input class="fi" type="number" id="wk_apps" value="'+(res.apps||'')+'" min="0"></div>'+
+        '<div class="fg"><span class="fl">Clients signés</span><input class="fi" type="number" id="wk_cli" value="'+(res.clients||'')+'" min="0"></div>'+
+        '<div class="fg"><span class="fl">Meeting réalisés</span><input class="fi" type="number" id="wk_meet" value="'+(res.meeting||'')+'" min="0"></div>'+
+        '<div class="fg"><span class="fl">Opportunity créées</span><input class="fi" type="number" id="wk_opp" value="'+(res.opportunity||'')+'" min="0"></div>'+
+        '<div class="fg"><span class="fl">Negotiating (nb)</span><input class="fi" type="number" id="wk_nego" value="'+(res.negotiating||'')+'" min="0"></div>'+
+      '</div>'+
+      '<button class="btn-save" onclick="saveWeeklyEntry()">Enregistrer les résultats</button>'+
+    '</div>'+
+
+    '<div class="card" style="border-left:3px solid var(--ebury-blue);">'+
+      '<div class="card-title" style="color:var(--ebury-blue-d);margin-bottom:12px;">→ Prévisions — semaine à venir</div>'+
+      '<div style="font-size:11px;color:var(--color-text-tertiary);margin-bottom:10px;">Estimez vos chiffres pour la semaine suivante. Ces données remontent dans le Weekly Manager.</div>'+
+      '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">'+
+        '<div class="fg"><span class="fl">Net Revenue prévu (£)</span><input class="fi" type="number" id="prev_rev" value="'+(prev.rev||'')+'" min="0" step="100"></div>'+
+        '<div class="fg"><span class="fl">Apps prévues</span><input class="fi" type="number" id="prev_apps" value="'+(prev.apps||'')+'" min="0"></div>'+
+        '<div class="fg"><span class="fl">Clients prévus</span><input class="fi" type="number" id="prev_cli" value="'+(prev.clients||'')+'" min="0"></div>'+
+        '<div class="fg"><span class="fl">Meeting prévus</span><input class="fi" type="number" id="prev_meet" value="'+(prev.meeting||'')+'" min="0"></div>'+
+        '<div class="fg"><span class="fl">Opportunity prévues</span><input class="fi" type="number" id="prev_opp" value="'+(prev.opportunity||'')+'" min="0"></div>'+
+      '</div>'+
+      '<div class="fg" style="margin-bottom:12px;"><span class="fl">Clients >5k£ / points clés</span><textarea class="fi" style="width:100%;min-height:60px;" id="prev_notes">'+esc(prev.notes||'')+'</textarea></div>'+
+      '<button class="btn-save" onclick="saveWeeklyPrev()">Enregistrer les prévisions</button>'+
+    '</div>';
+}
+
+
+async function saveTeamMonthlyTargets(){
+  var FISCAL_MONTHS=['2026-05','2026-06','2026-07','2026-08','2026-09','2026-10','2026-11','2026-12','2027-01','2027-02','2027-03','2027-04'];
+  FISCAL_MONTHS.forEach(function(m){
+    var el=document.getElementById('tmt_'+m);
+    if(el) teamMonthlyTargets[m]=parseFloat(el.value)||0;
+  });
+  showLoading('Sauvegarde...');
+  try{
+    await sb.from('annual_target').upsert({
+      fiscal_year:'team_monthly_2026-27',
+      team_monthly_json:JSON.stringify(teamMonthlyTargets),
+      rev:annualTeamTarget.rev||0,
+      updated_at:new Date().toISOString()
+    },{onConflict:'fiscal_year'});
+  }catch(e){console.error(e);}
+  hideLoading();
+  alert('Targets mensuelles sauvegard\u00e9es \u2713');
+  showSection('annual-target');
+}
+
+function openMgrDealModalTeam(editIdx){
+  window._mgrDealFromTeamPipe = true;
+  openMgrDealModal(editIdx);
+}
+
+function copyEmail(btn){
+  var email = btn.getAttribute('data-email');
+  if(!email) return;
+  navigator.clipboard.writeText(email).then(function(){
+    var orig = btn.textContent;
+    btn.textContent = '✓';
+    btn.style.color = 'var(--green)';
+    setTimeout(function(){ btn.textContent = orig; btn.style.color = ''; }, 1500);
+  }).catch(function(){
+    // fallback
+    var ta = document.createElement('textarea');
+    ta.value = email;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    btn.textContent = '✓';
+    setTimeout(function(){ btn.textContent = '📋'; }, 1500);
+  });
+}
+
+</script>
+</body>
+</html>
